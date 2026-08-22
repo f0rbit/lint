@@ -676,7 +676,7 @@ CI=true bun test</pre>
         <section class="phase" id="phase-2">
           <header>
             <h3>Phase 2: Multi-language mechanism + v0.4.0 release</h3>
-            <span class="badge todo">todo</span>
+            <span class="badge done">done</span>
           </header>
           <p>Generalise the bin into the manifest-driven config distributor (Option 1) and prove it with shellcheck. Branch <code>feat/multi-language</code>. Ends with the tag <code>v0.4.0</code> releasing Phases 1+2 together. Coder loads skills: <code>git-workflow</code>, <code>testing-strategy</code>.</p>
           <dl class="meta">
@@ -691,7 +691,7 @@ CI=true bun test</pre>
           <article class="task" id="task-2-1">
             <header>
               <h3>Task 2.1: Manifest schema + bin restructure</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -714,7 +714,7 @@ bun run typecheck</pre>
           <article class="task" id="task-2-2">
             <header>
               <h3>Task 2.2: Generalised check — manifest drift + PATH presence</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -737,7 +737,7 @@ bun test packages/lint</pre>
           <article class="task" id="task-2-3">
             <header>
               <h3>Task 2.3: Generalised init — language detection + manifest writing</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -760,7 +760,7 @@ bun test packages/lint</pre>
           <article class="task" id="task-2-4">
             <header>
               <h3>Task 2.4: packages/shellcheck-config — first non-TS proof</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -784,7 +784,7 @@ bun run verify</pre>
           <article class="task" id="task-2-5">
             <header>
               <h3>Task 2.5: Release plumbing + v0.4.0</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -828,7 +828,13 @@ CI=true bun test</pre>
 
           <section data-kind="proof">
             <h4>Proof</h4>
-            <div class="empty-proof">To be filled at phase close: commit SHAs, verify output, PR link, npm links for the six 0.4.0 packages after tag.</div>
+            <ul>
+              <li>Tasks 2.1–2.4 (manifest schema, generalised check, generalised init, shellcheck-config + workspace wiring): <code>c931756</code></li>
+              <li>Task 2.5 (release plumbing + v0.4.0 lockstep bump): <code>e3c3337</code></li>
+            </ul>
+            <p><code>bun run verify</code>: <code>tsc --noEmit</code> clean; <code>bun test</code> — 213 pass, 0 fail, 179 expect() calls across 14 files; <code>oxlint . &amp;&amp; eslint .</code> clean; <code>oxfmt --check .</code> clean. <code>CI=true bun test</code> — same 213/0 result under the it.only-getter CI gate. <code>bun test tests/workspace.test.ts</code> — lockstep-version + pack-manifest assertions pass at 0.4.0 across all six packages (lint, eslint-config, eslint-plugin, oxfmt-config, oxlint-config, shellcheck-config); consumer-install simulation (TS5 + TS6.0.3) green.</p>
+            <p>PR: <a href="https://github.com/f0rbit/lint/pull/16">f0rbit/lint#16</a>.</p>
+            <p><span class="badge blocked">blocked</span> Tagging <code>v0.4.0</code> and npm links for the six packages: blocked on the one-time manual bootstrap publish of <code>@f0rbit/shellcheck-config</code> (user action — see PR body). Not done in this pass.</p>
           </section>
         </section>
 

@@ -19,9 +19,11 @@ bun add -d -E @f0rbit/lint
 bunx f0rbit-lint init
 ```
 
-`init` writes the consumer stubs (`.oxlintrc.json`, `.oxfmtrc.json`, `eslint.config.ts`) and merges `lint` / `lint:fix` / `fmt` / `fmt:check` scripts into `package.json`. `f0rbit-lint check` verifies the copied configs haven't drifted from the canonical package copies.
+`init` detects the repo's languages (a `package.json` means typescript; any tracked `*.sh` file means shell — `--lang <list>` overrides detection), writes the consumer stubs (`.oxlintrc.json`, `.oxfmtrc.json`, `eslint.config.ts`, plus `.shellcheckrc` when shell is declared), merges the matching scripts into `package.json`, and writes a `.f0rbit-lint.json` manifest recording every file it manages. `f0rbit-lint check` reads that manifest and verifies each entry hasn't drifted from its canonical package copy (`mode: "byte-copy"`) or lost a required substring (`mode: "must-contain"`), then probes `PATH` for any non-npm tool a declared language needs (e.g. `shellcheck`), printing an install hint when one is missing. A repo with no `.f0rbit-lint.json` yet (pre-0.4.0 `init`) falls back to the original two-file oxlint/oxfmt check, with a warning to re-run `init`.
 
-The umbrella package carries all tool binaries as exact-pinned dependencies; bun hoists their bins into `node_modules/.bin`, so `oxlint`, `eslint`, and `oxfmt` resolve in scripts with no further installs.
+Adding a language to the mechanism is: a `Language` union entry in `packages/lint/src/manifest.ts`, a detection row in `packages/lint/src/bin/languages.ts`, a `packages/<tool>-config` package if it needs a canonical file, and a `tool_registry` entry if it needs a non-npm binary presence-check.
+
+The umbrella package carries all tool binaries as exact-pinned dependencies; bun hoists their bins into `node_modules/.bin`, so `oxlint`, `eslint`, and `oxfmt` resolve in scripts with no further installs. Non-npm tools (`shellcheck`) are never bundled — `check` only verifies presence and reports the found version.
 
 ## The factory
 
@@ -51,13 +53,14 @@ Exceptions are **config-scoped, not comment-scoped**: known allowlists go in `ov
 
 ## Packages
 
-| Package                 | Contents                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `@f0rbit/lint`          | Umbrella — the only consumer install. Tool binaries (exact pins), `f0rbit-lint` bin, factory re-export |
-| `@f0rbit/oxlint-config` | Static `oxlintrc.json` — the fast syntactic gate                                                       |
-| `@f0rbit/oxfmt-config`  | Static `oxfmtrc.json` — tabs, width 120                                                                |
-| `@f0rbit/eslint-config` | `define_lint_config` factory — the thin typed layer                                                    |
-| `@f0rbit/eslint-plugin` | Custom typed org rules (`f0rbit/must-use-result`)                                                      |
+| Package                     | Contents                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `@f0rbit/lint`              | Umbrella — the only consumer install. Tool binaries (exact pins), `f0rbit-lint` bin, factory re-export |
+| `@f0rbit/oxlint-config`     | Static `oxlintrc.json` — the fast syntactic gate                                                       |
+| `@f0rbit/oxfmt-config`      | Static `oxfmtrc.json` — tabs, width 120                                                                |
+| `@f0rbit/eslint-config`     | `define_lint_config` factory — the thin typed layer                                                    |
+| `@f0rbit/eslint-plugin`     | Custom typed org rules (`f0rbit/must-use-result`)                                                      |
+| `@f0rbit/shellcheck-config` | Static `shellcheckrc` — canonical shell-script lint config                                             |
 
 Layout convention is `packages/<tool>-config` per toolchain, reserving room for non-JS languages later (e.g. a future `packages/rustfmt-config`).
 

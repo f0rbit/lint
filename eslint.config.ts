@@ -15,7 +15,7 @@ export default define_lint_config({
 		},
 		{
 			// CLI entrypoint uses console.error for errors and console.log for user messaging
-			files: ["packages/lint/src/bin.ts"],
+			files: ["packages/lint/src/bin/**"],
 			rules: { "no-console": "off" },
 		},
 		{
@@ -26,7 +26,7 @@ export default define_lint_config({
 			// would just be test-code churn with no real safety benefit.
 			files: [
 				"tests/workspace.test.ts",
-				"packages/lint/tests/init.test.ts",
+				"packages/lint/tests/bin-init.test.ts",
 				"packages/oxlint-config/tests/oxlint-fixtures.test.ts",
 			],
 			rules: { "f0rbit/require-schema-at-boundary": "off" },

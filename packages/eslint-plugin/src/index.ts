@@ -8,7 +8,7 @@ import { require_d1_wrapper } from "./rules/require-d1-wrapper.js";
 import { require_schema_at_boundary } from "./rules/require-schema-at-boundary.js";
 
 const typed_plugin = {
-	meta: { name: "@f0rbit/eslint-plugin", version: "0.3.0" },
+	meta: { name: "@f0rbit/eslint-plugin", version: "0.4.0" },
 	rules: {
 		"must-use-result": must_use_result,
 		"prefer-pipe": prefer_pipe,
