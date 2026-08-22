@@ -37,6 +37,8 @@ describe("f0rbit-lint init", () => {
 		expect(stub).toContain("./node_modules/@f0rbit/oxlint-config/oxlintrc.json");
 		expect(readFileSync(join(dir, ".oxfmtrc.json"), "utf8")).toBe(canonical_oxfmtrc);
 		expect(readFileSync(join(dir, "eslint.config.ts"), "utf8")).toContain("define_lint_config");
+		// snake_case is the org-wide default preset (0.4.0 alignment) — camelCase remains a valid option.
+		expect(readFileSync(join(dir, "eslint.config.ts"), "utf8")).toContain('naming: "snake_case"');
 		const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
 			scripts: Record<string, string>;
 		};

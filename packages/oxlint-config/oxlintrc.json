@@ -10,6 +10,9 @@
 		"typescript/no-explicit-any": "error",
 		"typescript/no-non-null-assertion": "error",
 		"max-depth": ["error", { "max": 5 }],
+		// Decision log: pinned oxlint 1.72.0 registers max-nested-callbacks (pedantic, off by default) —
+		// enabled here to match the max-depth=5 nesting ceiling instead of layering it into the ESLint side.
+		"max-nested-callbacks": ["error", { "max": 5 }],
 		"no-else-return": "error",
 		"import/no-self-import": "error",
 		// Decision log: the testing substrate re-exports fast-check's default export as a namespace — member access like fc.record(...) is the mandated pattern, which this rule cannot tell apart from a mistaken named-as-default access.

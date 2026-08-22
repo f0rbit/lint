@@ -40,12 +40,12 @@ export default define_lint_config({
 });
 ```
 
-Two naming presets, one definition:
+Two naming presets, one definition. `snake_case` is the org-wide default — `f0rbit-lint init` writes it into the scaffolded stub; `camelCase` remains available for consumers that need it:
 
-| Preset                            | Functions       | Variables                      | Types      |
-| --------------------------------- | --------------- | ------------------------------ | ---------- |
-| `snake_case` (corpus)             | `create_corpus` | snake_case + UPPER_CASE consts | PascalCase |
-| `camelCase` (scaffolded packages) | `createCorpus`  | snake_case + UPPER_CASE consts | PascalCase |
+| Preset                     | Functions       | Variables                      | Types      |
+| -------------------------- | --------------- | ------------------------------ | ---------- |
+| `snake_case` (org default) | `create_corpus` | snake_case + UPPER_CASE consts | PascalCase |
+| `camelCase` (opt-in)       | `createCorpus`  | snake_case + UPPER_CASE consts | PascalCase |
 
 Exceptions are **config-scoped, not comment-scoped**: known allowlists go in `overrides` as `files`-scoped blocks. Inline `eslint-disable` requires a description, and unused directives are errors.
 
