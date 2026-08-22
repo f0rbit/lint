@@ -7,5 +7,5 @@
 		"jsx": "preserve",
 		"types": []
 	},
-	"include": ["*.ts", "*.tsx"]
+	"include": ["**/*.ts", "**/*.tsx"]
 }

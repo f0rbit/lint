@@ -8,13 +8,25 @@ const create_rule = ESLintUtils.RuleCreator<RuleDocs>(
 );
 
 const BUN_TEST = "bun:test";
+const VITEST = "vitest";
+const VI_MOCK_METHODS: Record<
+	string,
+	"call_vi_fn" | "call_vi_mock" | "call_vi_spy" | "call_vi_mocked" | "call_vi_stub"
+> = {
+	fn: "call_vi_fn",
+	mock: "call_vi_mock",
+	spyOn: "call_vi_spy",
+	mocked: "call_vi_mocked",
+	stubGlobal: "call_vi_stub",
+	stubEnv: "call_vi_stub",
+};
 
 export const no_test_mocks = create_rule({
 	name: "no-test-mocks",
 	meta: {
 		type: "problem",
 		docs: {
-			description: "Disallow importing or using mocks from bun:test or jest — use in-memory fakes instead",
+			description: "Disallow importing or using mocks from bun:test, jest, or vitest — use in-memory fakes instead",
 			requiresTypeChecking: false,
 		},
 		messages: {
@@ -34,6 +46,16 @@ export const no_test_mocks = create_rule({
 				"jest.spyOn() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
 			call_jest_mocked:
 				"jest.mocked() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
+			call_vi_fn:
+				"vi.fn() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
+			call_vi_mock:
+				"vi.mock() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
+			call_vi_spy:
+				"vi.spyOn() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
+			call_vi_mocked:
+				"vi.mocked() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
+			call_vi_stub:
+				"vi.stubGlobal()/vi.stubEnv() call — use in-memory fakes (create a fake implementation of your Provider interface) instead",
 		},
 		schema: [],
 	},
@@ -93,11 +115,23 @@ export const no_test_mocks = create_rule({
 				// (a real local/imported `jest`, e.g. `const jest = helper`, always
 				// resolves to a variable and is correctly excluded here).
 				const is_jest_binding = source === "jest" || (object.name === "jest" && !variable);
-				if (!is_jest_binding) return;
-				if (method === "fn") context.report({ node, messageId: "call_jest_fn" });
-				else if (method === "mock") context.report({ node, messageId: "call_jest_mock" });
-				else if (method === "spyOn") context.report({ node, messageId: "call_jest_spy" });
-				else if (method === "mocked") context.report({ node, messageId: "call_jest_mocked" });
+				if (is_jest_binding) {
+					if (method === "fn") context.report({ node, messageId: "call_jest_fn" });
+					else if (method === "mock") context.report({ node, messageId: "call_jest_mock" });
+					else if (method === "spyOn") context.report({ node, messageId: "call_jest_spy" });
+					else if (method === "mocked") context.report({ node, messageId: "call_jest_mocked" });
+					return;
+				}
+
+				// vi.fn/mock/spyOn/mocked/stubGlobal/stubEnv() — imported from vitest,
+				// or the bare vitest globals:true convenience surface: `vi` has NO
+				// resolved binding at all (a local `const vi = helper` always resolves
+				// to a variable and is correctly excluded here, mirroring the jest gate).
+				const vitest_source = imported_from(variable, VITEST);
+				const is_vi_binding = vitest_source === "vi" || (object.name === "vi" && !variable);
+				if (!is_vi_binding) return;
+				const vi_message_id = VI_MOCK_METHODS[method];
+				if (vi_message_id) context.report({ node, messageId: vi_message_id });
 			},
 		};
 	},

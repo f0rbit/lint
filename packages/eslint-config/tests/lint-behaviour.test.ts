@@ -12,6 +12,13 @@ const create_runner = (naming: "snake_case" | "camelCase", module_resolution?: "
 		overrideConfig: define_lint_config({ naming, tsconfig_root_dir: fixtures_dir, module_resolution }),
 	});
 
+const create_runner_with = (options: Omit<Parameters<typeof define_lint_config>[0], "naming" | "tsconfig_root_dir">) =>
+	new ESLint({
+		cwd: fixtures_dir,
+		overrideConfigFile: true,
+		overrideConfig: define_lint_config({ naming: "snake_case", tsconfig_root_dir: fixtures_dir, ...options }),
+	});
+
 const rule_ids = async (runner: ESLint, file: string): Promise<string[]> => {
 	const results = await runner.lintFiles([file]);
 	return (results[0]?.messages ?? []).map((message) => message.ruleId ?? "unknown");
@@ -25,6 +32,27 @@ describe("lint behaviour against fixtures", () => {
 
 	it("flags a throw via functional/no-throw-statements", async () => {
 		const ids = await rule_ids(create_runner("snake_case"), "throw-fixture.ts");
+		expect(ids).toContain("functional/no-throw-statements");
+	});
+
+	it("boundary_dirs: a throw inside a designated boundary dir is not flagged", async () => {
+		const runner = create_runner_with({ boundary_dirs: ["boundary"] });
+		const ids = await rule_ids(runner, "boundary/throw-in-boundary.ts");
+		expect(ids).not.toContain("functional/no-throw-statements");
+	});
+
+	it("boundary_dirs: the same throw outside the boundary dir still flags", async () => {
+		const runner = create_runner_with({ boundary_dirs: ["boundary"] });
+		const ids = await rule_ids(runner, "throw-fixture.ts");
+		expect(ids).toContain("functional/no-throw-statements");
+	});
+
+	it("boundary_dirs: a caller override can still re-enable the rule inside the dir (overrides splice in after)", async () => {
+		const runner = create_runner_with({
+			boundary_dirs: ["boundary"],
+			overrides: [{ files: ["boundary/**"], rules: { "functional/no-throw-statements": "error" } }],
+		});
+		const ids = await rule_ids(runner, "boundary/throw-in-boundary.ts");
 		expect(ids).toContain("functional/no-throw-statements");
 	});
 
@@ -164,6 +192,23 @@ describe("lint behaviour against fixtures", () => {
 	it("flags a cast on a raw JSON.parse boundary via f0rbit/require-schema-at-boundary through the full factory config", async () => {
 		const ids = await rule_ids(create_runner("snake_case"), "boundary-fixture.ts");
 		expect(ids).toContain("f0rbit/require-schema-at-boundary");
+	});
+
+	it("flags jest/@anthropic-ai/sdk/jest-image-snapshot imports via no-restricted-imports", async () => {
+		const results = await create_runner("snake_case").lintFiles(["restricted-imports-fixture.ts"]);
+		const banned = (results[0]?.messages ?? []).filter((message) => message.ruleId === "no-restricted-imports");
+		expect(banned).toHaveLength(3);
+	});
+
+	it("accepts the sanctioned bun:test import alongside the banned ones", async () => {
+		const results = await create_runner("snake_case").lintFiles(["restricted-imports-fixture.ts"]);
+		const banned = (results[0]?.messages ?? []).filter((message) => message.ruleId === "no-restricted-imports");
+		expect(banned.some((message) => message.message.startsWith("'bun:test'"))).toBe(false);
+	});
+
+	it("survives the oxlint de-dupe — no-restricted-imports still fires (oxlint doesn't own it, so de-dupe can't disable it)", async () => {
+		const ids = await rule_ids(create_runner("snake_case"), "restricted-imports-fixture.ts");
+		expect(ids).toContain("no-restricted-imports");
 	});
 
 	it("fires all phase-1 and phase-2 rule additions simultaneously on one combined fixture (org_rules ordering intact)", async () => {

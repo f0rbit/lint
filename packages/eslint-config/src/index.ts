@@ -28,6 +28,11 @@ const lint_options_schema = z.object({
 	// are allowed — e.g., adapter/provider implementations that read time/rng
 	// from injected sources in production but need ambient reads for setup/bootstrap.
 	ambient_effect_files: z.array(z.string()).min(1).optional(),
+	// Designated directories (relative to tsconfig_root_dir) that are allowed to
+	// throw/try — e.g. a platform boundary (an HTTP handler, a queue consumer
+	// entrypoint) that must catch and translate exceptions raised by a
+	// third-party dependency the org's Result convention doesn't reach.
+	boundary_dirs: z.array(z.string()).min(1).optional(),
 });
 
 export type LintOptions = z.input<typeof lint_options_schema>;
@@ -141,7 +146,7 @@ function extensions_rule(module_resolution: "node-esm" | "bundler"): Linter.Rule
 	return ["error", "ignorePackages", { pattern: bundler_code_extensions_pattern }];
 }
 
-function import_hygiene(package_name: string | undefined, module_resolution: "node-esm" | "bundler"): Linter.Config {
+function import_hygiene(module_resolution: "node-esm" | "bundler"): Linter.Config {
 	const base: Linter.Config = {
 		files: ts_files,
 		plugins: { "import-x": importX },
@@ -153,24 +158,49 @@ function import_hygiene(package_name: string | undefined, module_resolution: "no
 	// node-esm mode is left byte-for-byte identical to the pre-0.1.4 config
 	// (no settings block) — this is the "preserves corpus/vault/pulse
 	// behaviour exactly" guarantee.
-	const config: Linter.Config =
-		module_resolution === "bundler"
-			? { ...base, settings: { "import-x/resolver-next": [bundler_import_resolver] } }
-			: base;
-	if (!package_name) return config;
+	return module_resolution === "bundler"
+		? { ...base, settings: { "import-x/resolver-next": [bundler_import_resolver] } }
+		: base;
+}
+
+// Sole owner of the no-restricted-imports rule (single source of truth — a
+// second config block setting the same rule key at the same files scope
+// would fully overwrite this one under flat config's last-wins resolution,
+// not merge with it). Org-wide `paths` bans apply unconditionally; the
+// caller's own package-name self-import ban splices in as `patterns` when
+// provided.
+function restricted_imports(package_name: string | undefined): Linter.Config {
+	const mock_framework_message =
+		"Mock frameworks are banned — use bun:test + in-memory fakes (the Provider pattern, see testing-strategy) instead.";
+	const image_snapshot_message =
+		"Pixel-diff snapshot libraries are banned — use the sanctioned visual-review workflow instead.";
+	const patterns = package_name
+		? [
+				{
+					group: [package_name, `${package_name}/*`],
+					message: `Use relative imports inside ${package_name}, not the package name.`,
+				},
+			]
+		: [];
 	return {
-		...config,
+		files: ts_files,
 		rules: {
-			...config.rules,
 			"no-restricted-imports": [
 				"error",
 				{
-					patterns: [
+					paths: [
+						{ name: "jest", message: mock_framework_message },
+						{ name: "vitest", message: mock_framework_message },
+						{ name: "@jest/globals", message: mock_framework_message },
 						{
-							group: [package_name, `${package_name}/*`],
-							message: `Use relative imports inside ${package_name}, not the package name.`,
+							name: "@anthropic-ai/sdk",
+							message: "Use the vendored Claude API client wrapper, not @anthropic-ai/sdk directly (see claude-api).",
 						},
+						{ name: "jest-image-snapshot", message: image_snapshot_message },
+						{ name: "pixelmatch", message: image_snapshot_message },
+						{ name: "resemblejs", message: image_snapshot_message },
 					],
+					patterns,
 				},
 			],
 		},
@@ -200,6 +230,7 @@ const org_rules: Linter.Config = {
 		"f0rbit/no-ambient-effects": "warn",
 		"f0rbit/no-test-mocks": "error",
 		"f0rbit/require-schema-at-boundary": "error",
+		"f0rbit/require-d1-wrapper": "error",
 	},
 };
 
@@ -214,17 +245,27 @@ export function define_lint_config(options: LintOptions): Linter.Config[] {
 	const ambient_effect_allowlist: Linter.Config[] = parsed.ambient_effect_files
 		? [{ files: parsed.ambient_effect_files, rules: { "f0rbit/no-ambient-effects": "off" } } satisfies Linter.Config]
 		: [];
+	const boundary_dir_allowlist: Linter.Config[] = parsed.boundary_dirs
+		? [
+				{
+					files: parsed.boundary_dirs.map((dir) => `${dir}/**`),
+					rules: { "functional/no-throw-statements": "off", "functional/no-try-statements": "off" },
+				} satisfies Linter.Config,
+			]
+		: [];
 	return [
 		global_ignores,
 		...typed_family(parsed.tsconfig_root_dir),
 		functional_discipline,
 		naming_convention(parsed.naming),
 		tsx_component_convention(parsed.naming),
-		import_hygiene(parsed.package_name, parsed.module_resolution),
+		import_hygiene(parsed.module_resolution),
+		restricted_imports(parsed.package_name),
 		commented_code,
 		runtime_checks,
 		org_rules,
 		...ambient_effect_allowlist,
+		...boundary_dir_allowlist,
 		...(parsed.overrides ?? []),
 		...oxlint_dedupe(parsed.oxlintrc_path),
 	];

@@ -24,7 +24,7 @@ const oxlint_stub = `{
 const eslint_stub = `import { define_lint_config } from "@f0rbit/lint";
 
 export default define_lint_config({
-	naming: "camelCase", // scaffolded-package preset; corpus-style repos use "snake_case"
+	naming: "snake_case", // org-wide default preset; "camelCase" remains available for consumers that need it
 	tsconfig_root_dir: import.meta.dirname,
 	overrides: [],
 });

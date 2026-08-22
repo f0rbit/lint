@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Plan: lint v3 — gap rules + multi-language mechanism + rollout debt</title>
+    <style>
+      :root {
+        --bg: #0d1117;
+        --panel: #161b22;
+        --border: #30363d;
+        --text: #c9d1d9;
+        --muted: #8b949e;
+        --accent: #58a6ff;
+        --todo: #6e7681;
+        --doing: #d29922;
+        --done: #2ea043;
+        --blocked: #f85149;
+        --decision: #db61a2;
+      }
+      html, body {
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        margin: 0;
+        padding: 2rem;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      h1, h2, h3 {
+        color: var(--text);
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 0.3em;
+      }
+      h1 { font-size: 1.8rem; }
+      h2 { font-size: 1.4rem; margin-top: 2.5rem; }
+      h3 { font-size: 1.1rem; border: none; padding: 0; margin-top: 1.5rem; }
+      h4 {
+        font-size: 0.8em;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 0 0 0.3em 0;
+      }
+      code, pre {
+        font-family: "SF Mono", Menlo, monospace;
+        font-size: 0.9em;
+      }
+      code {
+        background: var(--panel);
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+      pre {
+        background: var(--panel);
+        padding: 12px;
+        border-radius: 6px;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75em;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .badge.todo { background: var(--todo); color: #fff; }
+      .badge.doing { background: var(--doing); color: #000; }
+      .badge.done { background: var(--done); color: #fff; }
+      .badge.blocked { background: var(--blocked); color: #fff; }
+      .badge.decision { background: var(--decision); color: #fff; }
+      .badge.recommended { background: var(--accent); color: #000; }
+      .root-cause {
+        background: var(--panel);
+        border-left: 3px solid var(--accent);
+        padding: 0.75rem 1rem;
+        border-radius: 0 6px 6px 0;
+        margin: 1rem 0;
+      }
+      .root-cause p {
+        margin: 0.4em 0;
+      }
+      .option {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        margin: 1rem 0;
+        opacity: 0.85;
+      }
+      .option.recommended {
+        opacity: 1;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent) inset;
+      }
+      .option > header {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+      .option h3 {
+        margin: 0;
+        flex: 1;
+      }
+      .option h4 {
+        margin-top: 0.9rem;
+      }
+      .philosophy-score th:first-child,
+      .philosophy-score td:first-child {
+        width: 35%;
+      }
+      .philosophy-score td:nth-child(2) {
+        font-family: "SF Mono", Menlo, monospace;
+        font-weight: 600;
+        width: 60px;
+        text-align: center;
+      }
+      .recommendation {
+        background: rgba(88, 166, 255, 0.08);
+        border-left: 3px solid var(--accent);
+        padding: 0.75rem 1rem;
+        border-radius: 0 6px 6px 0;
+        margin: 1.5rem 0;
+      }
+      .recommendation h3 {
+        margin-top: 0;
+        border: none;
+        padding: 0;
+      }
+      .task {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        margin: 1rem 0;
+      }
+      .task > header {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        margin-bottom: 0.75rem;
+      }
+      .task h3 {
+        margin: 0;
+        flex: 1;
+      }
+      .meta {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.4em 1em;
+        font-size: 0.85em;
+        color: var(--muted);
+        margin: 0 0 0.75rem 0;
+      }
+      .meta dt {
+        font-weight: 600;
+        color: var(--text);
+      }
+      .meta dd {
+        margin: 0;
+      }
+      .task section {
+        margin-top: 0.75rem;
+      }
+      .proof {
+        background: rgba(46, 160, 67, 0.08);
+        border-left: 3px solid var(--done);
+        padding: 0.5rem 0.75rem;
+        border-radius: 0 6px 6px 0;
+      }
+      .empty-proof {
+        background: rgba(110, 118, 129, 0.08);
+        border-left: 3px solid var(--todo);
+        padding: 0.5rem 0.75rem;
+        color: var(--muted);
+        font-style: italic;
+        border-radius: 0 6px 6px 0;
+      }
+      .adversary {
+        background: rgba(219, 97, 162, 0.08);
+        border-left: 3px solid var(--decision);
+        padding: 0.5rem 0.75rem;
+        border-radius: 0 6px 6px 0;
+      }
+      .adversary ul {
+        margin: 0.3em 0;
+        padding-left: 1.5em;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1em 0;
+      }
+      th, td {
+        padding: 0.5em 0.75em;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        font-weight: 600;
+        color: var(--muted);
+        font-size: 0.8em;
+        text-transform: uppercase;
+      }
+      a { color: var(--accent); }
+      .phase {
+        margin: 2rem 0;
+        padding-left: 1rem;
+        border-left: 3px solid var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Plan: lint v3 — gap rules + multi-language mechanism + rollout debt</h1>
+        <span class="badge todo">todo</span>
+        <p>Close the remaining TS rule gaps (restricted imports, vitest mocks, boundary dirs, drizzle-D1 wrapper, nested callbacks), generalise <code>f0rbit-lint init/check</code> into a manifest-driven multi-language config distributor with shellcheck as the first non-TS proof, release v0.4.0, then burn the rollout debt: devpad's dual-Biome state, ui's unmerged 0.3.0 bump, <code>check</code> in every consumer CI, the 80% coverage threshold, and chamber's from-scratch adoption. Four phases, four PR streams (chamber isolated for the mechanical reformat).</p>
+      </header>
+
+      <section id="root-cause">
+        <h2>Root cause</h2>
+        <div class="root-cause">
+          <p><strong>Stated goal:</strong> Make <code>@f0rbit/lint</code> the single source of truth for ALL lint/format rules across ALL languages in the stack, and pick the multi-language mechanism.</p>
+          <p><strong>Underlying need:</strong> Zero-drift enforcement of the org's conventions with a one-command answer to "is this repo compliant?" — regardless of language. Today enforcement is TS-only, <code>check</code> verifies exactly 2 hardcoded files, no consumer CI runs it, and three consumers are in partial/dual-tool states (devpad has Biome alongside, ui is on a stale version, chamber isn't adopted). The prose rules that aren't lintable rules yet (SDK import bans, coverage floor) drift silently.</p>
+          <p><strong>Why this matters:</strong> Adding rustfmt-config or shellcheck-config without first generalising the distribution/drift mechanism would just multiply the hardcoded-check problem per language. And shipping the mechanism without closing the adoption debt means the "single source of truth" claim is false at the consumer edge — the market research shows the drift-checker is exactly the piece nobody ships first-party, so it must be OUR mechanism, not an afterthought.</p>
+        </div>
+      </section>
+
+      <section id="alternatives">
+        <h2>Alternatives considered</h2>
+        <p>The scored question is the multi-language <em>mechanism</em> (the one-repo/one-package decision is settled). Language survey of ~/dev (2026-08-22): shell scripts in chamber/devpad/ui/tools/dotfiles; markdown everywhere; effectively zero Rust (<code>algorithms</code> has 4 loose <code>.rs</code>, no Cargo.toml) and zero real Python. First non-TS proof: <strong>shellcheck</strong> — real usage in four core repos, a non-npm binary (exercises the PATH presence-check path), and <code>.shellcheckrc</code> has no extends mechanism (exercises byte-copy mode).</p>
+
+        <article class="option recommended" id="option-1">
+          <header>
+            <h3>Option 1: Per-toolchain config subpackages + manifest-driven umbrella (config distributor, not installer)</h3>
+            <span class="badge recommended">recommended</span>
+          </header>
+          <p>Keep the reserved <code>packages/&lt;tool&gt;-config</code> convention: each toolchain gets a static-config package (<code>packages/shellcheck-config</code> first), lockstep-versioned, published in the existing loop. The umbrella <code>@f0rbit/lint</code> stays the only consumer install; <code>f0rbit-lint init</code> gains language detection and writes a <code>.f0rbit-lint.json</code> manifest of managed files (<code>{ file, canonical_source, mode: "byte-copy" | "must-contain" }</code>); <code>check</code> generalises from 2 hardcoded files to iterating the manifest, plus a PATH presence-check with install hints for non-npm tools (shellcheck → <code>brew install shellcheck</code>). npm carries configs; it never carries non-npm binaries.</p>
+          <h4>Real-world examples</h4>
+          <ul>
+            <li><strong>Renovate shareable config presets</strong> — org config published as a package, consumers hold one pinned extends; policy centralised, bump PRs roll the pin forward. The distribution model this option copies, with exact pins standing in for the pinned fast lane. <a href="https://docs.renovatebot.com/config-presets/">source</a></li>
+            <li><strong>Aspect rules_lint</strong> — all lint/format config arrives as one versioned module dependency; drift is structurally impossible beyond "stale version in MODULE.bazel", visible in one file. Same shape: drift reduces to a stale exact pin plus manifest divergence, both machine-checkable. <a href="https://github.com/aspect-build/rules_lint">source</a></li>
+            <li><strong>Market gap</strong> — neither Trunk (outside its hosted tier) nor pre-commit ships a first-party "diverged from org baseline" checker; orgs bolt on bots. A manifest-driven <code>check</code> in consumer CI fills that gap with primitives (byte-copy, must-contain) the bin already has. <a href="https://docs.trunk.io/cli/configuration">source</a></li>
+          </ul>
+          <h4>Pros</h4>
+          <ul>
+            <li>Zero migration churn: the published <code>./node_modules/@f0rbit/oxlint-config/oxlintrc.json</code> extends path baked into every consumer's stub keeps working; existing packages are untouched.</li>
+            <li>The static-config package pattern is already proven twice (oxlint-config, oxfmt-config) — a new language is one package + one manifest entry + one publish-loop line.</li>
+            <li>Manifest gives <code>check</code> a declarative contract per repo; the same mechanism absorbs the 80% coverage floor as a <code>must-contain</code> assertion on <code>bunfig.toml</code> — no second enforcement channel.</li>
+            <li>PATH presence-check keeps npm honest about what it can distribute: configs yes, foreign binaries no — no hermetic-installer scope creep.</li>
+          </ul>
+          <h4>Cons</h4>
+          <ul>
+            <li>Each new npm package costs a one-time manual bootstrap publish (trusted publishing can't create packages) plus a line in the hand-ordered release loop — a small per-language tax.</li>
+            <li><code>check</code> can only verify tools are <em>present</em>, not that the locally installed shellcheck version matches expectations (version pinning for non-npm tools is best-effort: report the found version, warn on mismatch).</li>
+            <li>Lockstep versioning means a shellcheck-config comment tweak bumps all six packages — accepted, it's already the repo's model.</li>
+          </ul>
+          <h4>Philosophy alignment</h4>
+          <table class="philosophy-score">
+            <thead>
+              <tr>
+                <th>Principle</th>
+                <th>Score</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Single source of truth</td>
+                <td>5/5</td>
+                <td>One canonical file per toolchain in exactly one package; every consumer copy is declared derived in the manifest and byte-verified by <code>check</code> in CI. The manifest itself is written by <code>init</code> from one schema.</td>
+              </tr>
+              <tr>
+                <td>Strictest types possible</td>
+                <td>4/5</td>
+                <td>Manifest is Zod-parsed with a literal-union <code>mode</code>; language ids are a string-literal union. Config file <em>contents</em> (.shellcheckrc, JSONC) sit outside the type system — inherent to config distribution, mitigated by byte-equality.</td>
+              </tr>
+              <tr>
+                <td>Compiler catches bugs</td>
+                <td>4/5</td>
+                <td>Exhaustive switch over <code>mode</code> with a <code>never</code> default means a new mode that isn't handled fails to compile; workspace pack tests catch the release-shape bugs the compiler can't see.</td>
+              </tr>
+              <tr>
+                <td>Inferred types propagate</td>
+                <td>4/5</td>
+                <td><code>z.infer&lt;typeof manifest_schema&gt;</code> flows through the bin; adding a manifest field surfaces errors at every consumer of the parsed value.</td>
+              </tr>
+              <tr>
+                <td>In-memory repositories</td>
+                <td>4/5</td>
+                <td>bin already tests against temp-dir fixtures; the generalisation extracts fs reads + PATH probing behind a small provider (<code>tool_locator</code>) so check logic tests run with an in-memory locator — the PATH probe itself stays a thin production shim.</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="option" id="option-2">
+          <header>
+            <h3>Option 2: Single package, per-language subdirectories + manifest</h3>
+          </header>
+          <p>Fold all static configs into the umbrella (or one <code>@f0rbit/lint-configs</code>) as <code>configs/&lt;tool&gt;/...</code> subdirectories. Same manifest-driven <code>init</code>/<code>check</code> as Option 1, but no new npm packages ever — one publish, one version, canonical sources addressed by subpath.</p>
+          <h4>Real-world examples</h4>
+          <ul>
+            <li><strong>trunk-io/plugins</strong> — one repo holds every linter's definition + config, pinned by a single git ref; per-linter configs live under one tree. <a href="https://github.com/trunk-io/plugins">source</a></li>
+            <li><strong>pre-commit org hooks repos</strong> — one hooks repo, one <code>rev</code> pin, all hooks inside; consumers never install per-hook packages. <a href="https://pre-commit.com">source</a></li>
+          </ul>
+          <h4>Pros</h4>
+          <ul>
+            <li>No bootstrap-publish ceremony and no release-loop growth per language — adding markdownlint config is a directory, not a package.</li>
+            <li>One fewer package.json/tsconfig/test surface to keep in lockstep.</li>
+          </ul>
+          <h4>Cons</h4>
+          <ul>
+            <li>Breaks the published contract: every consumer's <code>.oxlintrc.json</code> stub hardcodes <code>./node_modules/@f0rbit/oxlint-config/oxlintrc.json</code> — migrating five repos' stubs (and the eslint-plugin-oxlint de-dupe path) for zero behavioural gain.</li>
+            <li>Abandons the repo's own reserved convention (<code>packages/&lt;tool&gt;-config</code>, documented in AGENTS.md + README) mid-flight.</li>
+            <li>Loses per-package npm provenance/trusted-publisher granularity already configured and working.</li>
+          </ul>
+          <h4>Philosophy alignment</h4>
+          <table class="philosophy-score">
+            <thead><tr><th>Principle</th><th>Score</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Single source of truth</td><td>4/5</td><td>End-state is single-source, but the migration window has canonical configs in two published locations (old packages at ≤0.3.0, subdirs at 0.4.0) while five consumers' stubs re-point.</td></tr>
+              <tr><td>Strictest types possible</td><td>4/5</td><td>Same Zod manifest as Option 1; no type-level difference.</td></tr>
+              <tr><td>Compiler catches bugs</td><td>3/5</td><td>Subpath addressing (<code>@f0rbit/lint/configs/shellcheck/...</code>) is stringly — a typo'd path fails at check-runtime, where a missing workspace package fails at install/test time today.</td></tr>
+              <tr><td>Inferred types propagate</td><td>4/5</td><td>Identical bin code to Option 1.</td></tr>
+              <tr><td>In-memory repositories</td><td>4/5</td><td>Identical testability to Option 1.</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="option" id="option-3">
+          <header>
+            <h3>Option 3: Trunk-style launcher — hermetic tool installs + plugin repo pinned by git ref</h3>
+          </header>
+          <p><code>f0rbit-lint</code> becomes a metalinter launcher: it reads a config naming tool versions, hermetically downloads each linter (shellcheck binary, ruff wheel, …) into a managed cache, materialises configs from a git-ref-pinned plugin repo, and runs everything itself (<code>f0rbit-lint run</code> replaces per-repo lint scripts).</p>
+          <h4>Real-world examples</h4>
+          <ul>
+            <li><strong>Trunk Check</strong> — one launcher binary, hermetic per-version tool + runtime downloads, plugin repo pinned by ref; chosen to stop repo/dev/CI tool-version drift. <a href="https://docs.trunk.io/cli/configuration">source</a></li>
+            <li><strong>pre-commit</strong> — isolated per-hook language environments bootstrapped on demand; "some of the best linters are written in languages you don't use". <a href="https://pre-commit.com">source</a></li>
+          </ul>
+          <h4>Pros</h4>
+          <ul>
+            <li>Strongest version hermeticity — solves the non-npm binary pinning gap Options 1/2 leave best-effort.</li>
+            <li>One command runs everything; consumer package.json scripts shrink to one line.</li>
+          </ul>
+          <h4>Cons</h4>
+          <ul>
+            <li>Enormous scope: per-platform binary resolution, download caching, sandboxing — Trunk staffs a company on this. Months of work orthogonal to the actual need (shared rules).</li>
+            <li>Fights the existing model: bun-hoisted bins, oxlint/eslint invoked natively by scripts and editors, and the "config distributor, not installer" constraint the exploration established.</li>
+            <li>Editor integration degrades — ESLint/oxlint language servers expect native configs in-place, not launcher-materialised ones.</li>
+          </ul>
+          <h4>Philosophy alignment</h4>
+          <table class="philosophy-score">
+            <thead><tr><th>Principle</th><th>Score</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Single source of truth</td><td>4/5</td><td>Plugin repo + ref pin is genuinely single-source, though tool-version truth splits between launcher config and npm pins during any transition.</td></tr>
+              <tr><td>Strictest types possible</td><td>2/5</td><td>Launcher config is YAML/JSON resolved at runtime; git refs and platform-specific download URLs live entirely outside the type system.</td></tr>
+              <tr><td>Compiler catches bugs</td><td>2/5</td><td>Nearly everything (resolution, download, materialisation) is runtime behaviour; the compiler sees none of it.</td></tr>
+              <tr><td>Inferred types propagate</td><td>3/5</td><td>Neutral — the launcher's internal code could be well-typed, but its surface is process orchestration.</td></tr>
+              <tr><td>In-memory repositories</td><td>2/5</td><td>Faking hermetic downloads, caches, and subprocess execution needs a large fake-infra layer for behaviour that is mostly integration-shaped anyway.</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="option" id="option-4">
+          <header>
+            <h3>Option 4: Git submodule / template-sync distribution</h3>
+          </header>
+          <p>Consumers vendor the configs: either a <code>.lint/</code> git submodule pointing at the lint repo, or a sync bot (template-sync / scheduled Action) that copies canonical configs into each consumer and opens PRs on change. No npm involvement for config delivery; npm still carries the TS toolchain.</p>
+          <h4>Real-world examples</h4>
+          <ul>
+            <li><strong>pre-commit orgs + Renovate/template-sync bots</strong> — the documented pattern orgs bolt on because per-repo config files drift by design. <a href="https://pre-commit.com">source</a></li>
+            <li><strong>Dotfiles-style submodule config sharing</strong> — common for shell/editor config; notoriously painful at repo scale (detached heads, forgotten <code>--recurse-submodules</code>).</li>
+          </ul>
+          <h4>Pros</h4>
+          <ul>
+            <li>Works identically for repos with no package.json at all (a pure-rust or pure-shell repo needs no npm).</li>
+            <li>Sync-bot PRs give per-consumer review of every config change.</li>
+          </ul>
+          <h4>Cons</h4>
+          <ul>
+            <li>Structurally two sources of truth per checkout (the copy is the thing tools read; canonical lives elsewhere) — drift is the default state between syncs, the exact disease this plan treats.</li>
+            <li>Submodules break the bun-workspace + exact-pin versioning model that already works; a submodule ref is a second, uncoordinated version channel next to the npm pin.</li>
+            <li>Every ~/dev repo has a package.json today — Option 4's one real advantage (npm-free repos) serves a case that doesn't exist in this stack.</li>
+          </ul>
+          <h4>Philosophy alignment</h4>
+          <table class="philosophy-score">
+            <thead><tr><th>Principle</th><th>Score</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Single source of truth</td><td>2/5</td><td>Canonical repo exists, but N vendored copies are what tools actually read; between bot runs the fleet is definitionally out of sync.</td></tr>
+              <tr><td>Strictest types possible</td><td>2/5</td><td>Sync configuration is bot YAML + git refs; nothing type-checked anywhere.</td></tr>
+              <tr><td>Compiler catches bugs</td><td>2/5</td><td>Drift and sync failures surface as bot noise or silent staleness, never at build time.</td></tr>
+              <tr><td>Inferred types propagate</td><td>3/5</td><td>Neutral — no meaningful typed surface.</td></tr>
+              <tr><td>In-memory repositories</td><td>2/5</td><td>Testing means simulating git submodule state or a GitHub Actions bot — worst-case external-infra coupling.</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <section class="recommendation">
+          <h3>Recommendation: Option 1</h3>
+          <p>Option 1 scores 4.2/5 average against 3.8 (Option 2), 2.6 (Option 3), and 2.2 (Option 4), and it is the only option with zero migration cost — the reserved <code>packages/&lt;tool&gt;-config</code> convention, the consumer stub paths, and the trusted-publisher setup all keep working unchanged. Option 2 is a real contender on scores but spends five consumer migrations to buy only "fewer package.json files"; Options 3 and 4 fundamentally fight the in-memory-testing and single-source principles respectively. The manifest-driven <code>check</code> is the differentiator the market research says nobody ships first-party — it turns Renovate's "pinned + validator" model into a per-repo CI gate.</p>
+        </section>
+      </section>
+
+      <section id="affected-areas">
+        <h2>Affected areas</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>packages/eslint-config/src/index.ts</code></td>
+              <td>modify — restricted-imports block, <code>boundary_dirs</code> off-block, max-nested-callbacks (if ESLint-side), org_rules gains require-d1-wrapper</td>
+            </tr>
+            <tr>
+              <td><code>packages/eslint-config/src/schema.ts</code> (options Zod)</td>
+              <td>modify — add <code>boundary_dirs?: string[]</code></td>
+            </tr>
+            <tr>
+              <td><code>packages/eslint-plugin/src/rules/no-test-mocks.ts</code></td>
+              <td>modify — vitest <code>vi.*</code> coverage via <code>imported_from</code> + ambient-global gate</td>
+            </tr>
+            <tr>
+              <td><code>packages/eslint-plugin/src/rules/require-d1-wrapper.ts</code></td>
+              <td>new — syntactic rule: <code>drizzle(env.X)</code> without <code>createD1Database</code></td>
+            </tr>
+            <tr>
+              <td><code>packages/eslint-plugin/src/index.ts</code> + <code>README.md</code></td>
+              <td>modify — register rule, bump <code>meta.version</code>, heading-anchored docs section</td>
+            </tr>
+            <tr>
+              <td><code>packages/oxlint-config/oxlintrc.json</code></td>
+              <td>modify — <code>max-nested-callbacks</code> (if oxlint 1.72.0 implements it; else ESLint layer)</td>
+            </tr>
+            <tr>
+              <td><code>packages/lint/src/bin.ts</code> (split into <code>src/bin/</code> modules)</td>
+              <td>modify — manifest-driven init/check, language detection, PATH presence-check</td>
+            </tr>
+            <tr>
+              <td><code>packages/lint/src/manifest.ts</code></td>
+              <td>new — Zod schema for <code>.f0rbit-lint.json</code>, source of truth for manifest types</td>
+            </tr>
+            <tr>
+              <td><code>packages/shellcheck-config/</code></td>
+              <td>new — canonical <code>.shellcheckrc</code> + package.json (sixth workspace package)</td>
+            </tr>
+            <tr>
+              <td><code>.github/workflows/release.yml</code></td>
+              <td>modify — shellcheck-config added to the hand-ordered publish loop</td>
+            </tr>
+            <tr>
+              <td><code>tests/workspace.test.ts</code></td>
+              <td>modify — lockstep + pack-manifest assertions cover the sixth package</td>
+            </tr>
+            <tr>
+              <td><code>README.md</code>, <code>AGENTS.md</code> (lint repo)</td>
+              <td>modify — snake_case default prose, manifest mechanism docs, deferred-work list lifted from old .plans</td>
+            </tr>
+            <tr>
+              <td><code>~/dev/devpad</code></td>
+              <td>modify — remove Biome, bump to 0.4.0, scaffolder pin + snake_case default, CI <code>f0rbit-lint check</code></td>
+            </tr>
+            <tr>
+              <td><code>~/dev/ui</code></td>
+              <td>modify — merge <code>chore/lint-030</code>, bump to 0.4.0, add CI lint + check step</td>
+            </tr>
+            <tr>
+              <td><code>~/dev/corpus</code>, <code>~/dev/pulse</code>, <code>~/dev/vault</code></td>
+              <td>modify — bump to 0.4.0, add <code>f0rbit-lint check</code> to CI, coverage threshold snippet</td>
+            </tr>
+            <tr>
+              <td><code>~/dev/chamber</code></td>
+              <td>modify — full adoption: Biome removal, reformat, drizzle wrapper fixes, CI wiring</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="architecture-decisions">
+        <h2>Architecture decisions</h2>
+        <ul>
+          <li><strong>drizzle-D1 wrapper is a custom syntactic rule (<code>f0rbit/require-d1-wrapper</code>), not a <code>no-restricted-syntax</code> selector.</strong> The repo's own gotcha applies: rules naming an identifier must scope-resolve it. The rule flags a call to <code>drizzle</code> <em>proven via <code>imported_from</code> to come from <code>drizzle-orm/*</code></em> whose first argument is not wrapped in a <code>createD1Database(...)</code> call (or an identifier initialised from one within the same file — single-hop, mirroring require-schema-at-boundary's documented evasion honesty). Syntactic, error tier, both presets.</li>
+          <li><strong>Restricted-import groups live in a named factory block (core <code>no-restricted-imports</code> with <code>paths</code> entries + messages), not in the plugin.</strong> Three groups: mock frameworks (<code>jest</code>, <code>vitest</code>, <code>@jest/globals</code> — message points at bun:test + Provider fakes), <code>@anthropic-ai/sdk</code> (message: vault-mediated calls only, <code>env.ANTHROPIC.messages.create</code>), image-snapshot libs (<code>jest-image-snapshot</code>, <code>pixelmatch</code>, <code>resemblejs</code> — message: visual-review, no pixel hashing). Placed with import_hygiene, before caller overrides; error tier. Vault itself never imports the SDK (it fetches api.anthropic.com directly), so no consumer exemption is expected — any future legit exemption is a files-scoped override.</li>
+          <li><strong><code>boundary_dirs?: string[]</code> generates ONE derived off-block</strong> (globs like <code>&#96;${dir}/**&#96;</code>) disabling <code>functional/no-throw-statements</code> + <code>functional/no-try-statements</code>, placed after org_rules and before caller <code>overrides</code> — exactly the <code>ambient_effect_files</code> pattern. Existing hand-maintained consumer overrides migrate in Phase 3.</li>
+          <li><strong>Naming prose vs actual: snake_case wins.</strong> All five consumers run the snake_case preset; the camelCase claim survives only in prose and in the <code>init</code>-written stub. Fix: README/AGENTS prose states snake_case is the org default, <code>init</code> writes <code>naming: "snake_case"</code>, and the scaffolder template (Phase 3, devpad PR) follows. The camelCase preset remains available — nothing is deleted. Not badged <code>decision</code>: this aligns stated with actual rather than changing any enforced behaviour; flag to the user in the plan summary only.</li>
+          <li><strong><code>max-nested-callbacks</code> ownership resolved empirically at implementation time:</strong> if pinned oxlint 1.72.0 implements it, it goes in <code>oxlintrc.json</code> (max 5, matching max-depth); otherwise ESLint layer with a de-dupe-survival test. Task 1.5 starts with the probe.</li>
+          <li><strong>The manifest (<code>.f0rbit-lint.json</code>) is the repo-level source of truth for "what this repo's lint surface is".</strong> Zod schema in <code>packages/lint/src/manifest.ts</code>; <code>languages</code> is a string-literal union (<code>"typescript" | "shell"</code> to start); <code>managed_files[].mode</code> is <code>"byte-copy" | "must-contain"</code> (must-contain carries a <code>contains: string</code>). <code>check</code> without a manifest falls back to today's hardcoded 2-file behaviour with a warning to re-run <code>init</code> — no consumer breaks on upgrade day.</li>
+          <li><strong>Non-npm tools get presence, not pinning.</strong> <code>check</code> probes PATH (via a <code>tool_locator</code> provider so tests inject an in-memory fake), reports found-version, and prints the install hint on absence (<code>brew install shellcheck</code>). Exit non-zero on a missing tool only when the manifest declares the language. Hermetic version pinning of foreign binaries is explicitly out of scope (that's Option 3's trap).</li>
+          <li><strong>80% coverage floor rides the manifest</strong> as a <code>must-contain</code> entry asserting the <code>coverageThreshold</code> snippet in <code>bunfig.toml</code> — one enforcement channel (<code>f0rbit-lint check</code> in CI), no bespoke script. Wired per-consumer in Phase 3; repos failing the actual threshold surface via their own <code>bun test --coverage</code> gate, not via check.</li>
+          <li><strong>One release for Phases 1+2 (tag <code>v0.4.0</code> after Phase 2 merges).</strong> Consumers pin exact, so nothing observes the intermediate state, and it halves the bump ritual (rm bun.lock + meta.version + tag). <code>@f0rbit/shellcheck-config</code> needs the one-time manual bootstrap publish (npm login) before the tag — a user-action step called out in Phase 2.</li>
+          <li><strong>Chamber is a separate phase/PR</strong> — merge isolation: the Biome→oxfmt reformat (tabs/indentWidth 4/lineWidth 240 → tabs/120) is a repo-wide mechanical commit that must land isolated (and in <code>.git-blame-ignore-revs</code>) from the behavioural fixes (4 drizzle wrapper sites, script/CI changes).</li>
+          <li><strong>Page-vs-integrate gate:</strong> N/A — no UI, pages, or nav are touched anywhere in this plan.</li>
+        </ul>
+      </section>
+
+      <section id="phases">
+        <h2>Phases</h2>
+        <p>Strictly sequential phases (Phase 4 depends only on Phase 2 but runs after Phase 3 to keep one stream). One coder per phase. Task flow is linear within each phase — no dependency graph needed. Phases 1–2 are lint-repo PRs; Phase 3 is one coder producing one small PR per consumer repo (multi-repo phase — a single PR is impossible across repos); Phase 4 is one chamber PR.</p>
+
+        <section class="phase" id="phase-1">
+          <header>
+            <h3>Phase 1: Gap rules (TS, lint repo)</h3>
+            <span class="badge done">done</span>
+          </header>
+          <p>Close every currently-lintable gap between the prose rules and enforcement. Branch <code>feat/gap-rules</code>; PR merges with NO release tag — v0.4.0 ships at the end of Phase 2. Coder loads skills: <code>git-workflow</code>, <code>testing-strategy</code>.</p>
+          <dl class="meta">
+            <dt>Devpad task</dt>
+            <dd><code>task_7871245e-4aec-4db2-a4ee-4c9e2cc67b19</code></dd>
+            <dt>Mode</dt>
+            <dd>sequential (single coder)</dd>
+            <dt>Key context</dt>
+            <dd>Adding a rule = four touches (AGENTS.md "Adding a custom org rule"). All new global/import matching MUST use <code>shared/scope.ts</code> helpers, never name-matching. Run <code>CI=true bun test</code> before push.</dd>
+          </dl>
+
+          <article class="task" id="task-1-1">
+            <header>
+              <h3>Task 1.1: Restricted-import groups</h3>
+              <span class="badge done">done</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/eslint-config/src/index.ts</code>, <code>packages/eslint-config/tests/lint-behaviour.test.ts</code></dd>
+              <dt>Dependencies</dt>
+              <dd>none</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>New <code>restricted_imports()</code> block (core <code>no-restricted-imports</code>, error) with three <code>paths</code> groups per the architecture decision: mock frameworks (<code>jest</code>, <code>vitest</code>, <code>@jest/globals</code>), <code>@anthropic-ai/sdk</code>, image-snapshot libs (<code>jest-image-snapshot</code>, <code>pixelmatch</code>, <code>resemblejs</code>). Each entry carries a message naming the sanctioned alternative. Placed adjacent to import_hygiene, before caller overrides. Behaviour-test fixtures: one invalid import per group + a valid <code>bun:test</code> import. Check de-dupe: if oxlint implements no-restricted-imports it is config-driven and NOT in the de-dupe disable list — confirm the ESLint-side rule survives (add a de-dupe-survival assertion).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/eslint-config
+bun run verify</pre>
+              <p>Expected: new behaviour cases pass (3 invalid, 1 valid), full verify green. Commit before next task.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-1-2">
+            <header>
+              <h3>Task 1.2: vitest coverage in no-test-mocks</h3>
+              <span class="badge done">done</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/eslint-plugin/src/rules/no-test-mocks.ts</code>, <code>packages/eslint-plugin/tests/no-test-mocks.test.ts</code>, <code>packages/eslint-plugin/README.md</code></dd>
+              <dt>Dependencies</dt>
+              <dd>none</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Extend the rule: <code>vi</code> imported from <code>vitest</code> (via <code>imported_from</code>, alias-proof) with <code>vi.fn/mock/spyOn/mocked/stubGlobal/stubEnv</code> member calls flagged; bare-global <code>vi.*</code> flagged only when <code>variable === undefined</code> (vitest globals:true ambient — mirror the existing <code>jest</code> gate exactly). A local variable named <code>vi</code> must NOT flag. Update the rule's README section (bare-name anchor unchanged) and rule-tester suite (≥6 new cases including the shadow case).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/eslint-plugin/tests/no-test-mocks.test.ts
+CI=true bun test packages/eslint-plugin</pre>
+              <p>Expected: all cases pass in CI mode (it.only getter gotcha). Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-1-3">
+            <header>
+              <h3>Task 1.3: boundary_dirs factory option</h3>
+              <span class="badge done">done</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/eslint-config/src/index.ts</code> (+ options schema file), <code>packages/eslint-config/tests/lint-behaviour.test.ts</code></dd>
+              <dt>Dependencies</dt>
+              <dd>none</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Add <code>boundary_dirs?: string[]</code> to the Zod options schema. When present, emit one derived config block (<code>files: boundary_dirs.map(d =&gt; &#96;${d}/**&#96;)</code>) turning off <code>functional/no-throw-statements</code> and <code>functional/no-try-statements</code>, positioned after the <code>ambient_effect_files</code> off-block, before caller overrides. Behaviour tests: a throw inside a boundary dir passes, the same throw outside fails, and a caller override can still re-enable inside the dir (overrides come later in the array).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/eslint-config
+bun run typecheck</pre>
+              <p>Expected: three new behaviour cases pass; options type exports include the new field via z.infer. Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-1-4">
+            <header>
+              <h3>Task 1.4: f0rbit/require-d1-wrapper rule</h3>
+              <span class="badge done">done</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/eslint-plugin/src/rules/require-d1-wrapper.ts</code> (new), <code>packages/eslint-plugin/src/index.ts</code>, <code>packages/eslint-config/src/index.ts</code> (org_rules), <code>packages/eslint-plugin/tests/require-d1-wrapper.test.ts</code> (new), <code>packages/eslint-plugin/README.md</code></dd>
+              <dt>Dependencies</dt>
+              <dd>none</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Syntactic error-tier rule per the architecture decision: a call to <code>drizzle</code> proven by <code>imported_from</code> to come from a <code>drizzle-orm</code> specifier (<code>drizzle-orm/d1</code> primarily; match any <code>drizzle-orm</code>-prefixed source) whose first argument is neither a direct <code>createD1Database(...)</code> call nor an identifier whose single-hop initialiser is one. Message names the wrapper. Standard four touches + rule-tester suite (valid: wrapped direct, wrapped via variable; invalid: <code>drizzle(env.DB)</code>, <code>drizzle(env.ChamberDB, { schema })</code>; non-flag: local function named drizzle, drizzle from another module). Document the single-hop evasion honestly in the README section.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/eslint-plugin/tests/require-d1-wrapper.test.ts
+bun run verify</pre>
+              <p>Expected: suite passes; verify green (rule registered, org_rules wired, README anchored). Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-1-5">
+            <header>
+              <h3>Task 1.5: max-nested-callbacks + naming prose alignment</h3>
+              <span class="badge done">done</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/oxlint-config/oxlintrc.json</code> OR <code>packages/eslint-config/src/index.ts</code> (probe decides), <code>README.md</code>, <code>AGENTS.md</code>, <code>packages/lint/src/bin.ts</code> (init stub naming)</dd>
+              <dt>Dependencies</dt>
+              <dd>none</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Probe first: does pinned oxlint 1.72.0 support <code>max-nested-callbacks</code>? (<code>bunx oxlint --rules | grep -i nested</code>). If yes → add to canonical oxlintrc (max 5) with a decision-log comment; if no → ESLint layer + de-dupe-survival test. Then the prose alignment: README + AGENTS.md state snake_case as the org default preset, and the <code>init</code>-written <code>eslint.config.ts</code> stub switches from camelCase to <code>naming: "snake_case"</code>. Remember: oxlintrc bump → run <code>bun run lint</code> immediately (unknown-rule hard error gotcha).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun run lint
+bun test packages/lint
+grep -n 'snake_case' packages/lint/src/bin.ts</pre>
+              <p>Expected: lint clean (rule name valid for the pinned tool), bin tests updated for the new stub content, grep shows the init stub default. Commit.</p>
+            </section>
+          </article>
+
+          <section data-kind="verification">
+            <h4>Phase verification</h4>
+            <pre>bun run verify
+CI=true bun test</pre>
+            <p>Scoped for this repo: <code>verify</code> = typecheck + test + lint + fmt:check (this IS the repo's gate, and the phase coder may run it since the repo is small — the verifier still owns the pre-merge full pass + ship). Push branch, open PR after both are green.</p>
+          </section>
+
+          <section data-kind="adversary">
+            <h4>Adversary checklist (whole phase)</h4>
+            <div class="adversary">
+              <ul>
+                <li>No new <code>as</code> casts inside <code>packages/eslint-plugin/src/rules/</code> (the plugin-export cast stays the only sanctioned one).</li>
+                <li>Every identifier match in new/changed rules goes through <code>shared/scope.ts</code> (<code>imported_from</code> / <code>is_unshadowed_global</code>) — zero raw <code>.name ===</code> checks on globals or imports.</li>
+                <li>New rules in <code>org_rules</code> are NOT preset-gated and sit before caller overrides, before the oxlint de-dupe.</li>
+                <li>Shadow cases tested: local <code>vi</code>, local <code>drizzle</code>, re-exported <code>createD1Database</code> alias.</li>
+                <li>README rule anchors use exact bare rule names (<code>#require-d1-wrapper</code>).</li>
+                <li>No <code>meta.version</code> bump in this phase (version untouched until Phase 2 release task).</li>
+              </ul>
+            </div>
+          </section>
+
+          <section data-kind="proof">
+            <h4>Proof</h4>
+            <ul>
+              <li>Task 1.1 (restricted-import groups): <code>3f68e91</code></li>
+              <li>Task 1.2 (vitest coverage in no-test-mocks): <code>ab2496c</code></li>
+              <li>Task 1.3 (boundary_dirs factory option): <code>1e38021</code></li>
+              <li>Task 1.4 (f0rbit/require-d1-wrapper rule): <code>8da66cd</code></li>
+              <li>Task 1.5 (max-nested-callbacks + naming prose alignment): <code>7938004</code></li>
+            </ul>
+            <p><code>bun run verify</code>: <code>tsc --noEmit</code> clean; <code>bun test</code> — 197 pass, 0 fail, 152 expect() calls across 12 files; <code>oxlint . &amp;&amp; eslint .</code> clean; <code>oxfmt --check .</code> clean. <code>CI=true bun test</code> — same 197/0 result under the it.only-getter CI gate.</p>
+            <p>PR: <a href="https://github.com/f0rbit/lint/pull/15">f0rbit/lint#15</a> (no release tag — v0.4.0 ships at the end of phase 2).</p>
+          </section>
+        </section>
+
+        <section class="phase" id="phase-2">
+          <header>
+            <h3>Phase 2: Multi-language mechanism + v0.4.0 release</h3>
+            <span class="badge todo">todo</span>
+          </header>
+          <p>Generalise the bin into the manifest-driven config distributor (Option 1) and prove it with shellcheck. Branch <code>feat/multi-language</code>. Ends with the tag <code>v0.4.0</code> releasing Phases 1+2 together. Coder loads skills: <code>git-workflow</code>, <code>testing-strategy</code>.</p>
+          <dl class="meta">
+            <dt>Devpad task</dt>
+            <dd><code>task_8ca628c2-1ab4-4afa-8fd4-374ecb3aa741</code></dd>
+            <dt>Mode</dt>
+            <dd>sequential (single coder)</dd>
+            <dt>Key context</dt>
+            <dd>Release constraints from AGENTS.md: hand-ordered publish loop in release.yml; new npm package needs one-time manual bootstrap publish (USER action — trusted publishing can't create packages); every version bump = <code>rm bun.lock &amp;&amp; bun install</code> + <code>meta.version</code> in eslint-plugin index, same commit.</dd>
+          </dl>
+
+          <article class="task" id="task-2-1">
+            <header>
+              <h3>Task 2.1: Manifest schema + bin restructure</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/lint/src/manifest.ts</code> (new), <code>packages/lint/src/bin.ts</code> → <code>packages/lint/src/bin/{index,init,check,languages,tool-locator}.ts</code>, <code>packages/lint/tests/manifest.test.ts</code> (new)</dd>
+              <dt>Dependencies</dt>
+              <dd>none</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Zod manifest schema: <code>{ version: 1, languages: Language[], managed_files: ManagedFile[] }</code> with <code>Language = "typescript" | "shell"</code> (literal union — extending it is a compile-visible change) and <code>ManagedFile</code> a discriminated union on <code>mode</code>: <code>{ file, canonical_source, mode: "byte-copy" }</code> | <code>{ file, mode: "must-contain", contains }</code>. <code>canonical_source</code> is a node_modules-relative path into a <code>@f0rbit/*-config</code> package. Split the 122-line bin into modules; <code>tool_locator</code> is a provider interface (<code>{ find(tool): { path, version } | null }</code>) with a <code>Bun.which</code>-based production impl and an in-memory fake for tests. Exhaustive switch over <code>mode</code> with a <code>never</code> default.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/lint/tests/manifest.test.ts
+bun run typecheck</pre>
+              <p>Expected: schema round-trips valid manifests, rejects unknown language/mode; bin still builds. Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-2-2">
+            <header>
+              <h3>Task 2.2: Generalised check — manifest drift + PATH presence</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/lint/src/bin/check.ts</code>, <code>packages/lint/tests/bin-check.test.ts</code></dd>
+              <dt>Dependencies</dt>
+              <dd>task-2-1</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p><code>check</code> reads <code>.f0rbit-lint.json</code>: byte-copy entries byte-compared against their canonical source, must-contain entries substring-checked, declared non-TS languages get a <code>tool_locator</code> probe with per-tool install hints (a small <code>tool_registry</code> map: tool → { languages, install_hint }). Exit 1 on any drift or missing tool, with a per-finding report line. NO manifest present → today's hardcoded 2-file behaviour + a stderr warning to re-run init (legacy fallback, no consumer breaks). Tests: temp-dir fixtures for drift/clean cases; in-memory locator for missing-tool and found-tool cases — no dependence on shellcheck actually installed on the test machine.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/lint/tests/bin-check.test.ts
+bun test packages/lint</pre>
+              <p>Expected: drift, clean, missing-tool, legacy-fallback cases all pass; existing bin tests unaffected. Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-2-3">
+            <header>
+              <h3>Task 2.3: Generalised init — language detection + manifest writing</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/lint/src/bin/init.ts</code>, <code>packages/lint/src/bin/languages.ts</code>, <code>packages/lint/tests/bin-init.test.ts</code></dd>
+              <dt>Dependencies</dt>
+              <dd>task-2-1</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Detection: <code>package.json</code> → typescript, any tracked <code>*.sh</code> → shell (extensible table keyed by the Language union; Cargo.toml/pyproject.toml detection lands with those languages, not now). <code>--lang &lt;list&gt;</code> overrides detection for mixed/odd repos. <code>init</code> writes/updates <code>.f0rbit-lint.json</code> alongside the existing stubs, records every written file as a managed entry (oxfmtrc → byte-copy, oxlintrc → must-contain with the extends substring, shellcheckrc → byte-copy), preserves the never-clobber-without---force contract, and re-runs oxfmt on package.json. Re-running init on an already-initialised repo is idempotent (manifest merge, not overwrite).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test packages/lint/tests/bin-init.test.ts
+bun test packages/lint</pre>
+              <p>Expected: TS-only repo yields TS manifest; repo with .sh adds shell; re-init idempotent; --force respected. Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-2-4">
+            <header>
+              <h3>Task 2.4: packages/shellcheck-config — first non-TS proof</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/shellcheck-config/package.json</code> (new), <code>packages/shellcheck-config/shellcheckrc</code> (new), <code>packages/lint/src/bin/languages.ts</code>, <code>packages/lint/package.json</code>, <code>tests/workspace.test.ts</code></dd>
+              <dt>Dependencies</dt>
+              <dd>task-2-2, task-2-3</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Sixth workspace package following oxfmt-config's shape (static file + package.json with <code>repository</code> field for provenance, exports the rc file). Canonical <code>.shellcheckrc</code>: start minimal (<code>enable=all</code> considered but keep to sensible strictness: <code>external-sources=true</code>, chosen severity), with decision-log comments. Umbrella depends on it (<code>workspace:*</code>); shell language wiring: managed file <code>.shellcheckrc</code> byte-copy, tool <code>shellcheck</code> in the registry with hint <code>brew install shellcheck</code>, and a <code>lint:sh</code> script merged by init when shell is declared (<code>shellcheck</code> over tracked .sh files via git ls-files). Extend workspace.test.ts lockstep + pack-manifest assertions to six packages. End-to-end proof in a temp dir: init a fixture repo containing a .sh file → manifest declares shell → check passes with fake locator, fails byte-drift when the copy is edited.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test tests/workspace.test.ts
+bun test packages/lint
+bun run verify</pre>
+              <p>Expected: pack-manifest assertions cover shellcheck-config; end-to-end shell fixture case green; verify green. Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-2-5">
+            <header>
+              <h3>Task 2.5: Release plumbing + v0.4.0</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>.github/workflows/release.yml</code>, all six <code>packages/*/package.json</code>, <code>packages/eslint-plugin/src/index.ts</code> (meta.version), <code>bun.lock</code>, <code>README.md</code>, <code>AGENTS.md</code></dd>
+              <dt>Dependencies</dt>
+              <dd>task-2-4</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Add shellcheck-config to the publish loop (dependency order: it has no siblings — publish alongside oxlint-config/oxfmt-config, before eslint-config/lint). Bump lockstep to 0.4.0: all manifests + <code>meta.version</code> + <code>rm bun.lock &amp;&amp; bun install</code>, ONE commit. Document the manifest mechanism in README + AGENTS.md. <span class="badge blocked">blocked</span> USER ACTION before tagging: one-time bootstrap publish of <code>@f0rbit/shellcheck-config</code> (<code>bun pm pack</code> in the package dir, <code>npm publish &lt;tarball&gt; --access public</code> while npm-logged-in), then configure the trusted publisher on npmjs.com (owner f0rbit, repo lint, workflow release.yml). After the PR merges and the bootstrap is done, push tag <code>v0.4.0</code>.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>bun test tests/workspace.test.ts
+git diff --stat HEAD~1 | grep bun.lock
+grep -n '0.4.0' packages/eslint-plugin/src/index.ts</pre>
+              <p>Expected: lockstep test green at 0.4.0, bun.lock regenerated in the bump commit, meta.version bumped. Commit; tag AFTER merge + bootstrap publish.</p>
+            </section>
+          </article>
+
+          <section data-kind="verification">
+            <h4>Phase verification</h4>
+            <pre>bun run verify
+CI=true bun test</pre>
+            <p>Then push, open PR. Post-merge: user does the bootstrap publish, then tag <code>v0.4.0</code>; verifier confirms the release workflow publishes all six packages (check npm for <code>@f0rbit/lint@0.4.0</code> and <code>@f0rbit/shellcheck-config@0.4.0</code>).</p>
+          </section>
+
+          <section data-kind="adversary">
+            <h4>Adversary checklist (whole phase)</h4>
+            <div class="adversary">
+              <ul>
+                <li>Manifest parsing uses Zod <code>safeParse</code> with a real error report — no <code>JSON.parse</code> raw, no <code>as</code> on the parsed value; canonical JSONC files are still never <code>JSON.parse</code>d (substring checks only).</li>
+                <li><code>check</code> with no manifest behaves byte-identically to 0.3.0 (legacy fallback tested, not assumed).</li>
+                <li>No test depends on shellcheck being installed on the machine — every locator use in tests is the in-memory fake.</li>
+                <li>The bump commit contains bun.lock regeneration (the 0.1.2 stale-lockfile shape must be impossible).</li>
+                <li>shellcheck-config's package.json has the <code>repository</code> field (provenance requirement) and no dependencies.</li>
+                <li>Exhaustive-switch <code>never</code> guards on <code>mode</code> and <code>Language</code> — adding a variant fails typecheck, not runtime.</li>
+              </ul>
+            </div>
+          </section>
+
+          <section data-kind="proof">
+            <h4>Proof</h4>
+            <div class="empty-proof">To be filled at phase close: commit SHAs, verify output, PR link, npm links for the six 0.4.0 packages after tag.</div>
+          </section>
+        </section>
+
+        <section class="phase" id="phase-3">
+          <header>
+            <h3>Phase 3: Consumer rollout + debt burn-down (devpad, ui, corpus, pulse, vault)</h3>
+            <span class="badge todo">todo</span>
+          </header>
+          <p>Bring every existing consumer to 0.4.0 with <code>f0rbit-lint check</code> in CI, kill the dual-tool states, and make the deferred-work list durable. Multi-repo phase: one coder, one small PR per consumer repo (a single PR is impossible across repos), batch-shipped by the verifier per repo. Coder loads skills: <code>git-workflow</code>; fetch <code>https://f0rbit.github.io/ui/llms.txt</code> is NOT needed (no component work — ui changes are config/CI only).</p>
+          <dl class="meta">
+            <dt>Devpad task</dt>
+            <dd><code>task_0a00a9d3-6839-4158-8ad3-97a1e403a229</code></dd>
+            <dt>Mode</dt>
+            <dd>sequential (single coder, repo-by-repo; each repo's changes are one small commit set + PR)</dd>
+            <dt>Key context</dt>
+            <dd>0.4.0's new error rules (restricted imports, require-d1-wrapper) may surface violations in consumers on upgrade — fix them in the same consumer PR (expected: zero for corpus/pulse/vault per exploration; devpad/ui unknown until run). Upgrade = <code>bun add -d -E @f0rbit/lint@0.4.0</code> then <code>bunx f0rbit-lint init</code> to write the manifest (never-clobber keeps existing configs).</dd>
+          </dl>
+
+          <article class="task" id="task-3-1">
+            <header>
+              <h3>Task 3.1: corpus, pulse, vault — 0.4.0 + check in CI + coverage floor</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd>per repo: <code>package.json</code>, <code>.f0rbit-lint.json</code> (new), <code>bunfig.toml</code>, <code>.github/workflows/*.yml</code>, existing <code>eslint.config.ts</code> overrides</dd>
+              <dt>Dependencies</dt>
+              <dd>v0.4.0 on npm</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>For each of the three full-adoption repos: bump to 0.4.0 exact, run init to write the manifest, add <code>bunx f0rbit-lint check</code> as a CI step before lint, add the <code>coverageThreshold</code> snippet to bunfig.toml + its must-contain manifest entry (80% floor — if a repo's current coverage is below 80, set the manifest entry anyway and record the gap as a devpad backlog item rather than blocking the PR on a coverage sprint). Migrate any hand-maintained no-throw/no-try per-file overrides to <code>boundary_dirs</code> where they correspond to boundary directories. Fix any new-rule violations (expected zero). One PR per repo.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>cd ~/dev/corpus &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run lint
+cd ~/dev/pulse &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run lint
+cd ~/dev/vault &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run lint</pre>
+              <p>Expected: check + lint clean in all three at 0.4.0. Commit per repo.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-3-2">
+            <header>
+              <h3>Task 3.2: devpad — Biome removal, scaffolder pin, 0.4.0</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>~/dev/devpad</code>: <code>biome.json</code> + <code>.biomeignore</code> (delete), root <code>package.json</code> scripts (<code>lint:fix</code> → oxlint/eslint --fix), <code>.f0rbit-lint.json</code>, CI workflow, <code>packages/pipeline-templates/src/scaffolder/templates/</code> (lint pin 0.1.5 → 0.4.0, naming default → snake_case)</dd>
+              <dt>Dependencies</dt>
+              <dd>v0.4.0 on npm</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Remove Biome entirely — the divergent fix/check path (<code>lint:fix</code> = Biome vs <code>lint</code> = oxlint+eslint) is the bug; <code>lint:fix</code> becomes <code>oxlint --fix</code> + <code>eslint --fix</code>. Bump to 0.4.0, init for manifest, add check to CI. Scaffolder template: pin 0.4.0 exact and default preset snake_case (per the Phase 1 prose decision). If removing Biome's formatter reveals format drift beyond oxfmt's current state, keep any mechanical reformat an isolated commit. Astro exclusion stays as-is (parser limitation, documented).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>cd ~/dev/devpad &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run lint
+grep -rn 'biome' ~/dev/devpad/package.json ~/dev/devpad/.github/ || echo CLEAN
+grep -rn '"@f0rbit/lint"' ~/dev/devpad/packages/pipeline-templates/src/scaffolder/templates/</pre>
+              <p>Expected: check + lint clean, zero biome references, scaffolder pins 0.4.0. Commit; PR.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-3-3">
+            <header>
+              <h3>Task 3.3: ui — merge chore/lint-030, bump to 0.4.0, add CI lint</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>~/dev/ui</code>: the pushed <code>chore/lint-030</code> branch, <code>package.json</code>, <code>.f0rbit-lint.json</code>, CI workflow</dd>
+              <dt>Dependencies</dt>
+              <dd>v0.4.0 on npm</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Local checkout is parked on a dead branch (<code>feat/pulse-analytics</code>) — check out main first. Rebase/refresh <code>chore/lint-030</code> onto main, bump it straight to 0.4.0 (skip merging a 0.3.0 state only to re-bump), run init for the manifest, fix any new-rule violations, and add a CI lint + check step (ui currently has NO CI lint — this closes that hole). One PR (the refreshed branch).</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>cd ~/dev/ui &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run lint
+git -C ~/dev/ui log --oneline -1 origin/chore/lint-030</pre>
+              <p>Expected: check + lint clean at 0.4.0 on the branch; branch pushed. Commit; PR.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-3-4">
+            <header>
+              <h3>Task 3.4: Lift deferred-work out of old plan HTML</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>~/dev/lint/AGENTS.md</code> (deferred-work section), devpad tasks (project lint)</dd>
+              <dt>Dependencies</dt>
+              <dd>none (can run before the consumer bumps)</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>The only record of deferred work lives in ~145KB .plans HTML files. Extract into a "Deferred / graduation backlog" section in lint's AGENTS.md: warn→error graduations (no-ambient-effects, prefer-pipe — reference existing devpad task IDs, don't duplicate), D1/R2/KV/env require-schema sources, JSON.parse(JSON.stringify(x)) carve-out, deep-import-boundaries rule, fixtures-from-testing.arb(). Create ONE devpad task per item that lacks one (project lint, LOW priority). Small PR on the lint repo.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>grep -n 'Deferred' ~/dev/lint/AGENTS.md
+git -C ~/dev/lint log --oneline -1</pre>
+              <p>Expected: section present with every listed item; committed. PR (or fold into the Phase 2 follow-up PR if timing allows).</p>
+            </section>
+          </article>
+
+          <section data-kind="verification">
+            <h4>Phase verification</h4>
+            <pre>for r in corpus pulse vault devpad ui; cd ~/dev/$r; bunx f0rbit-lint check; end</pre>
+            <p>Per-repo scoped checks (each repo's own lint + affected tests) run by the coder; each repo's own CI gate + ship handled by the verifier pass, batch-drained. Expected: check exits 0 in all five consumers.</p>
+          </section>
+
+          <section data-kind="adversary">
+            <h4>Adversary checklist (whole phase)</h4>
+            <div class="adversary">
+              <ul>
+                <li>No consumer left with a floating (<code>^</code>/<code>~</code>) lint pin — all exact 0.4.0.</li>
+                <li>devpad's <code>lint:fix</code> and <code>lint</code> now run the SAME toolchain (no Biome remnant in any script, ignore file, or editor config).</li>
+                <li>CI check steps run BEFORE the lint step (drift fails fast, cheap).</li>
+                <li>boundary_dirs migrations delete the old per-file override blocks they replace (no dual mechanisms).</li>
+                <li>ui PR contains no unrelated changes from the stale local checkout's dead branch.</li>
+                <li>Coverage-floor manifest entries added even where the repo is below 80% — with a devpad backlog task, not a silent skip.</li>
+              </ul>
+            </div>
+          </section>
+
+          <section data-kind="proof">
+            <h4>Proof</h4>
+            <div class="empty-proof">To be filled at phase close: per-repo PR links + merge SHAs, check output per consumer.</div>
+          </section>
+        </section>
+
+        <section class="phase" id="phase-4">
+          <header>
+            <h3>Phase 4: Chamber adoption</h3>
+            <span class="badge todo">todo</span>
+          </header>
+          <p>Chamber goes from zero to full adoption. Separate phase/PR by design — merge isolation: the Biome→oxfmt reformat (tabs/indentWidth 4/lineWidth 240 → tabs/120) rewrites most of the repo mechanically and must stay isolated (own commit, <code>.git-blame-ignore-revs</code>) from behavioural fixes. Depends on Phase 2 (v0.4.0), independent of Phase 3. Coder loads skills: <code>git-workflow</code>; chamber's own AGENTS.md + verb contract apply.</p>
+          <dl class="meta">
+            <dt>Devpad task</dt>
+            <dd><code>task_200e8a3a-dd7e-4c2f-af8f-520cfd3e5f96</code></dd>
+            <dt>Mode</dt>
+            <dd>sequential (single coder, one PR, reformat as an isolated commit inside it)</dd>
+            <dt>Key context</dt>
+            <dd>Chamber's biome.json has recommended-defaults linting only (no custom rules block) — nothing bespoke to migrate. Current <code>lint</code> script covers <code>packages/</code> only; the new setup must cover <code>apps/</code> too. The 4 real <code>drizzle(env.ChamberDB)</code> sites are in <code>packages/api/src/scheduled/handler.ts</code> + the Next.js DB accessor — <code>f0rbit/require-d1-wrapper</code> will flag them.</dd>
+          </dl>
+
+          <article class="task" id="task-4-1">
+            <header>
+              <h3>Task 4.1: Install + init + Biome removal + reformat</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>~/dev/chamber</code>: <code>package.json</code>, <code>biome.json</code> (delete), <code>.oxlintrc.json</code>/<code>.oxfmtrc.json</code>/<code>eslint.config.ts</code>/<code>.f0rbit-lint.json</code> (new), <code>.git-blame-ignore-revs</code>, whole tree (reformat)</dd>
+              <dt>Dependencies</dt>
+              <dd>v0.4.0 on npm</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p><code>bun add -d -E @f0rbit/lint@0.4.0</code>; <code>bunx f0rbit-lint init</code> (manifest includes shell — chamber has .sh scripts); ensure <code>bunfig.toml</code> pins <code>linker = "hoisted"</code> and tsconfig has <code>"types": ["bun"]</code> at the root the config uses (both documented consumer gotchas). Delete biome.json + biome dep + any biome scripts. Run <code>bun run fmt</code> once — the tabs/120 reformat — as its own commit, SHA appended to <code>.git-blame-ignore-revs</code>. Lint scripts cover the whole repo (<code>oxlint . &amp;&amp; eslint .</code>), not just packages/.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>cd ~/dev/chamber &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run fmt:check
+git -C ~/dev/chamber log --oneline -2</pre>
+              <p>Expected: check + fmt:check clean; reformat is its own commit listed in .git-blame-ignore-revs. Commit(s).</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-4-2">
+            <header>
+              <h3>Task 4.2: Burn the violation list — drizzle wrapper + everything else</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>packages/api/src/scheduled/handler.ts</code>, the Next.js DB accessor, plus whatever the first full lint run surfaces; <code>eslint.config.ts</code> overrides for genuine exceptions</dd>
+              <dt>Dependencies</dt>
+              <dd>task-4-1</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Fix the 4 <code>drizzle(env.ChamberDB)</code> sites with <code>createD1Database</code> wrappers (pipelines gotcha #8 — raw bindings produce <code>db_error</code>; this is a real bug class, not style). Then triage the remaining first-run violations: mechanical fixes inline; structural debt (e.g. large no-throw clusters) as warn-mirroring files-scoped overrides with a devpad backlog task each — chamber follows the same graduation model as devpad's rollout, not a big-bang fix. <code>boundary_dirs</code> for chamber's genuine boundary layers rather than per-file overrides.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>cd ~/dev/chamber &amp;&amp; bun run lint
+grep -rn 'drizzle(env\.' ~/dev/chamber/packages ~/dev/chamber/apps || echo CLEAN</pre>
+              <p>Expected: lint exits 0; zero unwrapped drizzle(env.*) call sites. Commit.</p>
+            </section>
+          </article>
+
+          <article class="task" id="task-4-3">
+            <header>
+              <h3>Task 4.3: CI wiring</h3>
+              <span class="badge todo">todo</span>
+            </header>
+            <dl class="meta">
+              <dt>Files</dt>
+              <dd><code>~/dev/chamber/.github/workflows/*.yml</code>, <code>package.json</code> scripts</dd>
+              <dt>Dependencies</dt>
+              <dd>task-4-2</dd>
+            </dl>
+            <section data-kind="scope">
+              <h4>Scope</h4>
+              <p>Add <code>bunx f0rbit-lint check</code> + <code>bun run lint</code> + <code>bun run fmt:check</code> to chamber's CI gate (into the existing verify/gate job, matching the other consumers' shape). shellcheck step for the manifest-declared shell language: presence-checked by <code>check</code>; CI runner installs shellcheck (apt/brew step) so <code>lint:sh</code> actually runs.</p>
+            </section>
+            <section data-kind="acceptance">
+              <h4>Acceptance</h4>
+              <pre>grep -n 'f0rbit-lint check' ~/dev/chamber/.github/workflows/*.yml
+cd ~/dev/chamber &amp;&amp; bun run lint &amp;&amp; bunx f0rbit-lint check</pre>
+              <p>Expected: CI wired; local run green. Commit; push; PR.</p>
+            </section>
+          </article>
+
+          <section data-kind="verification">
+            <h4>Phase verification</h4>
+            <pre>cd ~/dev/chamber &amp;&amp; bun run gate</pre>
+            <p>Chamber's own <code>gate</code> verb (its <code>tools/chamber</code> CLI is the reference implementation). Coder runs scoped checks; verifier owns the full gate + ship for the PR.</p>
+          </section>
+
+          <section data-kind="adversary">
+            <h4>Adversary checklist (whole phase)</h4>
+            <div class="adversary">
+              <ul>
+                <li>The reformat commit contains ZERO behavioural changes (diff is whitespace/format only — spot-check with <code>git diff -w</code> ≈ empty).</li>
+                <li>Every drizzle wrapper fix preserves the schema argument shape (wrapping must not drop <code>{ schema }</code> options).</li>
+                <li>No blanket rule-off overrides — every override block is files-scoped with a why-comment, warn-tier debt has a devpad task.</li>
+                <li>apps/ is actually covered (run lint from root and confirm findings/files from apps/ appear or pass — not silently ignored).</li>
+                <li>Biome is fully gone: dep, config, ignore file, scripts, editor settings.</li>
+              </ul>
+            </div>
+          </section>
+
+          <section data-kind="proof">
+            <h4>Proof</h4>
+            <div class="empty-proof">To be filled at phase close: commit SHAs (reformat isolated), gate output, PR link.</div>
+          </section>
+        </section>
+      </section>
+
+      <section id="breaking">
+        <h2>Breaking changes</h2>
+        <ul>
+          <li><strong>BREAKING (on deliberate upgrade only):</strong> 0.4.0 adds error-tier rules — restricted-import groups, <code>f0rbit/require-d1-wrapper</code>, max-nested-callbacks. Consumers pin exact versions, so nothing breaks until a repo bumps; Phase 3/4 PRs absorb the violations at bump time. Known real hits: chamber's 4 drizzle sites (fixed in Phase 4). corpus/pulse/vault expected clean.</li>
+          <li><strong>Behaviour change, not breaking:</strong> <code>f0rbit-lint init</code> now writes <code>.f0rbit-lint.json</code> and defaults the eslint stub to <code>snake_case</code>; <code>check</code> without a manifest keeps 0.3.0 behaviour (legacy fallback + warning).</li>
+          <li>No published export shapes, extends paths, or factory option semantics change; <code>boundary_dirs</code> is additive.</li>
+        </ul>
+      </section>
+
+      <section id="out-of-scope">
+        <h2>Out of scope</h2>
+        <ul>
+          <li>Warn→error graduations for <code>no-ambient-effects</code> / <code>prefer-pipe</code> — already tracked by devpad task IDs per consumer.</li>
+          <li>D1/Drizzle rows, R2, KV, env/process.env, queue payloads, formData, searchParams as <code>require-schema-at-boundary</code> sources.</li>
+          <li><code>deep-import-boundaries</code> rule; <code>JSON.parse(JSON.stringify(x))</code> deep-clone carve-out; fixtures-from-<code>testing.arb()</code>.</li>
+          <li>The ~/.claude skill-text deletions that follow enforcement (orchestrator handles separately).</li>
+          <li>Further language configs (markdownlint, ruff, clippy, taplo/YAML) — the mechanism now exists; each is a follow-up package + registry entry. Markdownlint is the natural second (md everywhere) once noise tolerance is decided.</li>
+          <li>Version pinning of non-npm binaries (hermetic installs) — presence + version-report only; revisit only if real version-skew bugs appear.</li>
+          <li>Renovate-style automated bump PRs across consumers — manual batch bumps are fine at 6 consumers; revisit at ~10+.</li>
+        </ul>
+      </section>
+
+      <section id="agents-md-updates">
+        <h2>AGENTS.md updates</h2>
+        <p>Written by the phase coders into <code>~/dev/lint/AGENTS.md</code> (and chamber's for Phase 4) at phase close.</p>
+        <ul>
+          <li><strong>Phase 1:</strong> restricted-import groups and their sanctioned-alternative messages are the enforcement of prose rules — extending a group is a config edit in <code>restricted_imports()</code>, never a new rule. <code>boundary_dirs</code> is the sanctioned no-throw/no-try exemption mechanism; per-file consumer overrides for boundary code are legacy. snake_case is the documented org default preset (camelCase remains available).</li>
+          <li><strong>Phase 2:</strong> the manifest contract — <code>.f0rbit-lint.json</code> is written by init, read by check; adding a language = Language union entry + detection row + tool_registry entry (+ a <code>packages/&lt;tool&gt;-config</code> package + release-loop line + one-time bootstrap publish). <code>check</code> legacy fallback semantics. <code>tool_locator</code> provider pattern for PATH probes in tests.</li>
+          <li><strong>Phase 3:</strong> coverage floor is enforced as a manifest must-contain on bunfig.toml — one channel, no bespoke scripts. Deferred/graduation backlog section replaces the .plans HTML as the durable record.</li>
+          <li><strong>Phase 4 (chamber's AGENTS.md):</strong> lint toolchain is @f0rbit/lint (Biome removed); reformat SHA in .git-blame-ignore-revs; drizzle D1 bindings must go through createD1Database (lint-enforced).</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>
