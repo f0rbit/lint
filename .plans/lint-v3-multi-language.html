@@ -984,7 +984,7 @@ git -C ~/dev/lint log --oneline -1</pre>
         <section class="phase" id="phase-4">
           <header>
             <h3>Phase 4: Chamber adoption</h3>
-            <span class="badge todo">todo</span>
+            <span class="badge done">done</span>
           </header>
           <p>Chamber goes from zero to full adoption. Separate phase/PR by design — merge isolation: the Biome→oxfmt reformat (tabs/indentWidth 4/lineWidth 240 → tabs/120) rewrites most of the repo mechanically and must stay isolated (own commit, <code>.git-blame-ignore-revs</code>) from behavioural fixes. Depends on Phase 2 (v0.4.0), independent of Phase 3. Coder loads skills: <code>git-workflow</code>; chamber's own AGENTS.md + verb contract apply.</p>
           <dl class="meta">
@@ -999,7 +999,7 @@ git -C ~/dev/lint log --oneline -1</pre>
           <article class="task" id="task-4-1">
             <header>
               <h3>Task 4.1: Install + init + Biome removal + reformat</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -1022,7 +1022,7 @@ git -C ~/dev/chamber log --oneline -2</pre>
           <article class="task" id="task-4-2">
             <header>
               <h3>Task 4.2: Burn the violation list — drizzle wrapper + everything else</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -1045,7 +1045,7 @@ grep -rn 'drizzle(env\.' ~/dev/chamber/packages ~/dev/chamber/apps || echo CLEAN
           <article class="task" id="task-4-3">
             <header>
               <h3>Task 4.3: CI wiring</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -1086,7 +1086,13 @@ cd ~/dev/chamber &amp;&amp; bun run lint &amp;&amp; bunx f0rbit-lint check</pre>
 
           <section data-kind="proof">
             <h4>Proof</h4>
-            <div class="empty-proof">To be filled at phase close: commit SHAs (reformat isolated), gate output, PR link.</div>
+            <div class="proof">
+              PR <a href="https://github.com/f0rbit/chamber/pull/373">f0rbit/chamber#373</a> — 15 commits on <code>dev/lint-v3-phase-4</code>. Reformat isolated at <code>e8fe28f0</code> (own commit, recorded in <code>.git-blame-ignore-revs</code> at <code>e17dfa7b</code>). Drizzle wrapper fixes at <code>f1d545f5</code>. Oxlint cleared to zero across <code>6693f45d</code>/<code>e37d9b84</code>/<code>f1180c75</code>/<code>0ce0a5e6</code>. Graduation tiers + backlog markers at <code>786e3468</code>. CI wiring at <code>2e5346af</code>. Final gate-to-zero fix (28→0 errors) at <code>dd507427</code>.
+              <br><br>
+              <code>bun run lint</code>: 0 errors, 11,107 warnings (all graduation-tier, tracked in <code>eslint.config.ts</code>). <code>bunx f0rbit-lint check</code>: configs match canonical copies. <code>bun run fmt:check</code>: clean. <code>bun run typecheck</code> (root + apps/website + tools/chamber): clean. <code>bun run test</code>: 3193 pass, 0 fail — unchanged from the pre-phase baseline throughout. <code>grep -rn 'drizzle(env\.' packages apps</code>: CLEAN.
+              <br><br>
+              <strong>Caveat carried forward:</strong> devpad's <code>tasks create</code> API returned 500 throughout this phase (list/update worked). Every graduation-tier backlog comment in <code>eslint.config.ts</code> reads <code>Devpad backlog: TBD</code> instead of a real task ID — create the real tasks once the API recovers and replace the markers. Verifier still owns the full <code>chamber gate</code> + <code>ship</code> pass.
+            </div>
           </section>
         </section>
       </section>
@@ -1094,7 +1100,7 @@ cd ~/dev/chamber &amp;&amp; bun run lint &amp;&amp; bunx f0rbit-lint check</pre>
       <section id="breaking">
         <h2>Breaking changes</h2>
         <ul>
-          <li><strong>BREAKING (on deliberate upgrade only):</strong> 0.4.0 adds error-tier rules — restricted-import groups, <code>f0rbit/require-d1-wrapper</code>, max-nested-callbacks. Consumers pin exact versions, so nothing breaks until a repo bumps; Phase 3/4 PRs absorb the violations at bump time. Known real hits: chamber's 4 drizzle sites (fixed in Phase 4). corpus/pulse/vault expected clean.</li>
+          <li><strong>BREAKING (on deliberate upgrade only):</strong> 0.4.0 adds error-tier rules — restricted-import groups, <code>f0rbit/require-d1-wrapper</code>, max-nested-callbacks. Consumers pin exact versions, so nothing breaks until a repo bumps; Phase 3/4 PRs absorb the violations at bump time. Known real hits: chamber's drizzle sites — 8 in total once the first full run ran, not the 4 originally scoped (fixed in Phase 4). corpus/pulse/vault expected clean.</li>
           <li><strong>Behaviour change, not breaking:</strong> <code>f0rbit-lint init</code> now writes <code>.f0rbit-lint.json</code> and defaults the eslint stub to <code>snake_case</code>; <code>check</code> without a manifest keeps 0.3.0 behaviour (legacy fallback + warning).</li>
           <li>No published export shapes, extends paths, or factory option semantics change; <code>boundary_dirs</code> is additive.</li>
         </ul>

@@ -47,10 +47,23 @@ const db = drizzle(env.DB);`,
 const db = drizzle(env.DB);`,
 		},
 		{
-			name: "drizzle-orm import for a non-D1 driver still requires the wrapper — postgres-js wrapped",
-			code: `import { drizzle } from "drizzle-orm/postgres-js";
-import { createD1Database } from "./d1-wrapper";
-const db = drizzle(createD1Database(env.DB));`,
+			name: "non-D1 drizzle-orm driver is not this rule's concern — raw, unwrapped bun-sqlite call",
+			code: `import { drizzle } from "drizzle-orm/bun-sqlite";
+const db = drizzle(sqlite);`,
+		},
+		{
+			name: "wrapper's own definition — arrow function assigned to a const (devpad shape)",
+			code: `import { drizzle } from "drizzle-orm/d1";
+export const createD1Database = (d1: D1Database): Database => drizzle(d1, { schema: fullSchema });`,
+		},
+		{
+			name: "wrapper's own definition — overloaded function declaration (chamber shape)",
+			code: `import { drizzle } from "drizzle-orm/d1";
+function createD1Database(d1: D1Database): AnyD1Database;
+function createD1Database<TSchema extends Record<string, unknown>>(d1: D1Database, options: { schema: TSchema }): DrizzleD1Database<TSchema>;
+function createD1Database<TSchema>(d1: D1Database, options?: { schema: TSchema }): AnyD1Database {
+	return options ? drizzle(d1, options) : drizzle(d1);
+}`,
 		},
 	],
 	invalid: [
@@ -77,6 +90,14 @@ const db = drizzle(raw);`,
 			name: "aliased drizzle import still flags a raw binding",
 			code: `import { drizzle as makeDb } from "drizzle-orm/d1";
 const db = makeDb(env.DB);`,
+			errors: [{ messageId: "raw_d1_binding" }],
+		},
+		{
+			name: "raw drizzle(d1) inside a DIFFERENTLY-named function is still flagged — exemption is name-scoped, not location-scoped",
+			code: `import { drizzle } from "drizzle-orm/d1";
+function makeDatabase(d1: D1Database) {
+	return drizzle(d1);
+}`,
 			errors: [{ messageId: "raw_d1_binding" }],
 		},
 	],
