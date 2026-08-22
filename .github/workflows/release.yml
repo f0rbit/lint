@@ -50,7 +50,16 @@ jobs:
         run: |
           mkdir -p .tarballs
           for pkg in oxlint-config oxfmt-config shellcheck-config eslint-plugin eslint-config lint; do
-            echo "--- publishing @f0rbit/$pkg"
+            version=$(jq -r .version "packages/$pkg/package.json")
+            # Idempotency: a package may already be live at this version (e.g.
+            # a manual bootstrap publish, since trusted publishing can't create
+            # a brand-new package) — skip it instead of crashing the loop and
+            # stranding later packages unpublished.
+            if npm view "@f0rbit/$pkg@$version" version >/dev/null 2>&1; then
+              echo "--- @f0rbit/$pkg@$version already published, skipping"
+              continue
+            fi
+            echo "--- publishing @f0rbit/$pkg@$version"
             # tail -n1: bun pm pack --quiet emits a leading blank line inside workspaces
             tarball=$(cd "packages/$pkg" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/.tarballs" | tail -n1)
             npm publish "$tarball" --access public
