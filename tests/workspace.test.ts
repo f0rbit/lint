@@ -8,7 +8,14 @@ const tmp_root = join(import.meta.dirname, ".tmp");
 type Manifest = { name: string; version: string; dependencies?: Record<string, string> };
 type Packed = { manifest: Manifest; tarball: string };
 
-const workspace_packages = ["lint", "eslint-config", "eslint-plugin", "oxfmt-config", "oxlint-config"] as const;
+const workspace_packages = [
+	"lint",
+	"eslint-config",
+	"eslint-plugin",
+	"oxfmt-config",
+	"oxlint-config",
+	"shellcheck-config",
+] as const;
 type WorkspacePackage = (typeof workspace_packages)[number];
 type Tarballs = Record<WorkspacePackage, string>;
 
@@ -81,6 +88,7 @@ const overrides_for = (tarballs: Tarballs): Record<string, string> => ({
 	"@f0rbit/eslint-plugin": `file:${tarballs["eslint-plugin"]}`,
 	"@f0rbit/oxfmt-config": `file:${tarballs["oxfmt-config"]}`,
 	"@f0rbit/oxlint-config": `file:${tarballs["oxlint-config"]}`,
+	"@f0rbit/shellcheck-config": `file:${tarballs["shellcheck-config"]}`,
 });
 
 // Builds a throwaway consumer that installs ONLY the packed umbrella (plus its
