@@ -28,6 +28,11 @@ const lint_options_schema = z.object({
 	// are allowed — e.g., adapter/provider implementations that read time/rng
 	// from injected sources in production but need ambient reads for setup/bootstrap.
 	ambient_effect_files: z.array(z.string()).min(1).optional(),
+	// Designated directories (relative to tsconfig_root_dir) that are allowed to
+	// throw/try — e.g. a platform boundary (an HTTP handler, a queue consumer
+	// entrypoint) that must catch and translate exceptions raised by a
+	// third-party dependency the org's Result convention doesn't reach.
+	boundary_dirs: z.array(z.string()).min(1).optional(),
 });
 
 export type LintOptions = z.input<typeof lint_options_schema>;
@@ -239,6 +244,14 @@ export function define_lint_config(options: LintOptions): Linter.Config[] {
 	const ambient_effect_allowlist: Linter.Config[] = parsed.ambient_effect_files
 		? [{ files: parsed.ambient_effect_files, rules: { "f0rbit/no-ambient-effects": "off" } } satisfies Linter.Config]
 		: [];
+	const boundary_dir_allowlist: Linter.Config[] = parsed.boundary_dirs
+		? [
+				{
+					files: parsed.boundary_dirs.map((dir) => `${dir}/**`),
+					rules: { "functional/no-throw-statements": "off", "functional/no-try-statements": "off" },
+				} satisfies Linter.Config,
+			]
+		: [];
 	return [
 		global_ignores,
 		...typed_family(parsed.tsconfig_root_dir),
@@ -251,6 +264,7 @@ export function define_lint_config(options: LintOptions): Linter.Config[] {
 		runtime_checks,
 		org_rules,
 		...ambient_effect_allowlist,
+		...boundary_dir_allowlist,
 		...(parsed.overrides ?? []),
 		...oxlint_dedupe(parsed.oxlintrc_path),
 	];

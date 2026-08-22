@@ -12,6 +12,13 @@ const create_runner = (naming: "snake_case" | "camelCase", module_resolution?: "
 		overrideConfig: define_lint_config({ naming, tsconfig_root_dir: fixtures_dir, module_resolution }),
 	});
 
+const create_runner_with = (options: Omit<Parameters<typeof define_lint_config>[0], "naming" | "tsconfig_root_dir">) =>
+	new ESLint({
+		cwd: fixtures_dir,
+		overrideConfigFile: true,
+		overrideConfig: define_lint_config({ naming: "snake_case", tsconfig_root_dir: fixtures_dir, ...options }),
+	});
+
 const rule_ids = async (runner: ESLint, file: string): Promise<string[]> => {
 	const results = await runner.lintFiles([file]);
 	return (results[0]?.messages ?? []).map((message) => message.ruleId ?? "unknown");
@@ -25,6 +32,27 @@ describe("lint behaviour against fixtures", () => {
 
 	it("flags a throw via functional/no-throw-statements", async () => {
 		const ids = await rule_ids(create_runner("snake_case"), "throw-fixture.ts");
+		expect(ids).toContain("functional/no-throw-statements");
+	});
+
+	it("boundary_dirs: a throw inside a designated boundary dir is not flagged", async () => {
+		const runner = create_runner_with({ boundary_dirs: ["boundary"] });
+		const ids = await rule_ids(runner, "boundary/throw-in-boundary.ts");
+		expect(ids).not.toContain("functional/no-throw-statements");
+	});
+
+	it("boundary_dirs: the same throw outside the boundary dir still flags", async () => {
+		const runner = create_runner_with({ boundary_dirs: ["boundary"] });
+		const ids = await rule_ids(runner, "throw-fixture.ts");
+		expect(ids).toContain("functional/no-throw-statements");
+	});
+
+	it("boundary_dirs: a caller override can still re-enable the rule inside the dir (overrides splice in after)", async () => {
+		const runner = create_runner_with({
+			boundary_dirs: ["boundary"],
+			overrides: [{ files: ["boundary/**"], rules: { "functional/no-throw-statements": "error" } }],
+		});
+		const ids = await rule_ids(runner, "boundary/throw-in-boundary.ts");
 		expect(ids).toContain("functional/no-throw-statements");
 	});
 
