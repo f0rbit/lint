@@ -155,6 +155,38 @@ const raw_body: unknown = await response.json();
 
 No factory option: exemptions are config-scoped `files`-scoped overrides only.
 
+### require-d1-wrapper
+
+**Rule ID:** `f0rbit/require-d1-wrapper` · **Tier:** error · **Type-aware:** no (syntactic) · **Since:** unreleased.
+
+Flags a call to `drizzle` resolved (via `imported_from`) to a named import from any `drizzle-orm`-prefixed specifier (`drizzle-orm/d1`, `drizzle-orm/postgres-js`, ...) whose first argument is a raw binding rather than a `createD1Database(...)`-wrapped one. The org convention routes every D1 connection through the sanctioned wrapper (env/secret handling, connection pooling); `drizzle(env.DB)` bypasses it silently.
+
+A first argument counts as wrapped when it's a direct `createD1Database(...)` call, or a single-hop identifier whose variable is initialised directly from one. The wrapper name is resolved through scope analysis too — a re-exported alias (`import { createD1Database as makeDb } from "./d1"`) is still recognised via the import specifier's original name, not the local alias text.
+
+```ts
+// error — raw D1 binding passed straight to drizzle()
+import { drizzle } from "drizzle-orm/d1";
+const db = drizzle(env.DB);
+
+// error — a second positional argument doesn't change the raw-binding violation
+const db = drizzle(env.ChamberDB, { schema });
+
+// ok — wrapped direct
+import { createD1Database } from "./d1-wrapper";
+const db = drizzle(createD1Database(env.DB));
+
+// ok — wrapped via a single-hop variable
+const wrapped = createD1Database(env.DB);
+const db = drizzle(wrapped);
+
+// ok — a locally-defined drizzle, or one imported from elsewhere, is not drizzle-orm's
+function drizzle(x: unknown) {
+	return x;
+}
+```
+
+**Known evasion surface (accepted, not chased):** tracking is single-hop — assigning the wrapped result through a second identifier hop, or re-assigning a raw binding onto a variable already flagged wrapped, is not followed further. This mirrors `require-schema-at-boundary`'s single-hop convention rather than attempting general data-flow analysis. No factory option: exemptions are config-scoped `files`-scoped overrides only.
+
 ---
 
 ## Adding a rule

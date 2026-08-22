@@ -4,6 +4,7 @@ import { must_use_result } from "./rules/must-use-result.js";
 import { prefer_pipe } from "./rules/prefer-pipe.js";
 import { no_ambient_effects } from "./rules/no-ambient-effects.js";
 import { no_test_mocks } from "./rules/no-test-mocks.js";
+import { require_d1_wrapper } from "./rules/require-d1-wrapper.js";
 import { require_schema_at_boundary } from "./rules/require-schema-at-boundary.js";
 
 const typed_plugin = {
@@ -14,6 +15,7 @@ const typed_plugin = {
 		"no-ambient-effects": no_ambient_effects,
 		"no-test-mocks": no_test_mocks,
 		"require-schema-at-boundary": require_schema_at_boundary,
+		"require-d1-wrapper": require_d1_wrapper,
 	},
 } satisfies TSESLint.FlatConfig.Plugin;
 

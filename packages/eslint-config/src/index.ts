@@ -230,6 +230,7 @@ const org_rules: Linter.Config = {
 		"f0rbit/no-ambient-effects": "warn",
 		"f0rbit/no-test-mocks": "error",
 		"f0rbit/require-schema-at-boundary": "error",
+		"f0rbit/require-d1-wrapper": "error",
 	},
 };
 
