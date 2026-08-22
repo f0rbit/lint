@@ -81,7 +81,10 @@ const declared_function_name = (node: TSESTree.Node, parent: TSESTree.Node | und
 // WRAPPER_NAME. A `drizzle(...)` call inside a DIFFERENTLY-named function is
 // still a bypass and stays flagged — the exemption is name-scoped, not
 // location-scoped.
-const is_inside_wrapper_definition = (context: Readonly<TSESLint.RuleContext<string, []>>, node: TSESTree.Node): boolean => {
+const is_inside_wrapper_definition = (
+	context: Readonly<TSESLint.RuleContext<string, []>>,
+	node: TSESTree.Node,
+): boolean => {
 	const ancestors = context.sourceCode.getAncestors(node);
 	for (let i = ancestors.length - 1; i >= 0; i--) {
 		const ancestor = ancestors[i];
