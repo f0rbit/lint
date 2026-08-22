@@ -38,6 +38,18 @@ rule_tester.run("no-test-mocks", no_test_mocks, {
 			name: "mock aliased from another module — usage does not flag",
 			code: "import { mock as m } from 'other-library'; m();",
 		},
+		{
+			name: "shadowed vi (local variable, not the vitest import)",
+			code: "const vi = { fn: () => 0 }; vi.fn();",
+		},
+		{
+			name: "vi imported from another module — usage does not flag",
+			code: "import { vi } from 'other-library'; vi.fn();",
+		},
+		{
+			name: "vi member call outside the mock surface does not flag",
+			code: "import { vi } from 'vitest'; vi.useFakeTimers();",
+		},
 	],
 	invalid: [
 		{
@@ -104,6 +116,58 @@ const x = m(() => {});`,
 			code: `import { mock } from 'bun:test';
 mock.module('fs', () => ({}));`,
 			errors: [{ messageId: "bun_test_mock" }, { messageId: "call_mock" }],
+		},
+		{
+			name: "vi.fn() with vi imported from vitest",
+			code: `import { vi } from 'vitest';
+const send = vi.fn();`,
+			errors: [{ messageId: "call_vi_fn" }],
+		},
+		{
+			name: "vi.mock() with vi imported from vitest",
+			code: `import { vi } from 'vitest';
+vi.mock('./module');`,
+			errors: [{ messageId: "call_vi_mock" }],
+		},
+		{
+			name: "vi.spyOn() with vi imported from vitest",
+			code: `import { vi } from 'vitest';
+const spy = vi.spyOn(console, 'log');`,
+			errors: [{ messageId: "call_vi_spy" }],
+		},
+		{
+			name: "vi.mocked() with vi imported from vitest",
+			code: `import { vi } from 'vitest';
+const typed = vi.mocked(fn);`,
+			errors: [{ messageId: "call_vi_mocked" }],
+		},
+		{
+			name: "vi.stubGlobal() with vi imported from vitest",
+			code: `import { vi } from 'vitest';
+vi.stubGlobal('fetch', fake_fetch);`,
+			errors: [{ messageId: "call_vi_stub" }],
+		},
+		{
+			name: "vi.stubEnv() with vi imported from vitest",
+			code: `import { vi } from 'vitest';
+vi.stubEnv('NODE_ENV', 'test');`,
+			errors: [{ messageId: "call_vi_stub" }],
+		},
+		{
+			name: "aliased vi import, used via alias",
+			code: `import { vi as v } from 'vitest';
+const send = v.fn();`,
+			errors: [{ messageId: "call_vi_fn" }],
+		},
+		{
+			name: "bare global vi.fn() with no import — vitest globals:true ambient surface",
+			code: "const send = vi.fn();",
+			errors: [{ messageId: "call_vi_fn" }],
+		},
+		{
+			name: "bare global vi.spyOn() with no import",
+			code: "const spy = vi.spyOn(obj, 'method');",
+			errors: [{ messageId: "call_vi_spy" }],
 		},
 	],
 });

@@ -96,9 +96,9 @@ define_lint_config({
 
 **Rule ID:** `f0rbit/no-test-mocks` · **Tier:** error · **Type-aware:** no (syntactic) · **Since:** 0.2.0
 
-Flags `mock`/`spyOn`/`jest` imported from `bun:test` (on the import specifier) and their resolved usages (on the call), plus the bare global `jest.fn/mock/spyOn/mocked()` convenience surface when `jest` has no import or local declaration at all. The testing-strategy convention is in-memory fakes (the Provider pattern) over mocking framework internals — a mock hides the contract behind a stub; a fake is a real, inspectable implementation.
+Flags `mock`/`spyOn`/`jest` imported from `bun:test` (on the import specifier) and their resolved usages (on the call), plus the bare global `jest.fn/mock/spyOn/mocked()` convenience surface when `jest` has no import or local declaration at all. Also flags `vi` imported from `vitest` on its `fn/mock/spyOn/mocked/stubGlobal/stubEnv` member calls, plus the bare global `vi.*` convenience surface (vitest's `globals: true` ambient `vi`) when `vi` has no import or local declaration at all — the same binding-resolved gate as `jest`. The testing-strategy convention is in-memory fakes (the Provider pattern) over mocking framework internals — a mock hides the contract behind a stub; a fake is a real, inspectable implementation.
 
-Detection is binding-resolved via ESLint scope analysis, not name-matched: a locally-defined `mock` function, or `mock`/`spyOn` imported from anywhere other than `bun:test`, never flags — including through an alias (`import { mock as m } from "bun:test"` flags both the import and every resolved usage of `m`).
+Detection is binding-resolved via ESLint scope analysis, not name-matched: a locally-defined `mock`/`vi` variable, or `mock`/`spyOn`/`vi` imported from anywhere other than `bun:test`/`vitest`, never flags — including through an alias (`import { mock as m } from "bun:test"` flags both the import and every resolved usage of `m`; same for `vi`).
 
 ```ts
 // error — mock/spyOn imported from bun:test, plus their usage
@@ -109,6 +109,11 @@ const spy = spyOn(logger, "warn");
 // error — bare jest.* convenience global (flags even with no import)
 jest.spyOn(logger, "warn");
 
+// error — vi imported from vitest, plus the bare vi.* convenience global
+import { vi } from "vitest";
+const send = vi.fn();
+vi.stubGlobal("fetch", fake_fetch);
+
 // ok — in-memory fake instead
 class FakeLogger implements Logger {
 	warnings: string[] = [];
@@ -117,13 +122,13 @@ class FakeLogger implements Logger {
 	}
 }
 
-// ok — a locally-defined mock, or one imported from elsewhere, is not bun:test's
+// ok — a locally-defined mock/vi, or one imported from elsewhere, is not the real thing
 function mock() {
 	return "not a test double";
 }
 ```
 
-vitest's `vi` equivalents are out of scope this wave (bun test only — no vitest in the ecosystem). No factory option: exemptions are the standard config-scoped `files`-scoped override in the consumer's `eslint.config.ts`.
+No factory option: exemptions are the standard config-scoped `files`-scoped override in the consumer's `eslint.config.ts`.
 
 ### require-schema-at-boundary
 
