@@ -108,10 +108,25 @@ describe("define_lint_config factory", () => {
 		expect(enabled_somewhere).toBe(false);
 	});
 
-	it("bans the repo's own package name only when provided", () => {
-		expect(find_ban(define_lint_config(base_options))).toBeUndefined();
+	it("bans the repo's own package name only when provided (org-wide restricted-import paths ban unconditionally)", () => {
+		expect(JSON.stringify(find_ban(define_lint_config(base_options)))).not.toContain("@f0rbit/example");
 		const banned = find_ban(define_lint_config({ ...base_options, package_name: "@f0rbit/example" }));
 		expect(JSON.stringify(banned)).toContain("@f0rbit/example");
+	});
+
+	it("bans jest/vitest/@jest/globals, @anthropic-ai/sdk, and image-snapshot libs unconditionally", () => {
+		const banned = JSON.stringify(find_ban(define_lint_config(base_options)));
+		for (const name of [
+			"jest",
+			"vitest",
+			"@jest/globals",
+			"@anthropic-ai/sdk",
+			"jest-image-snapshot",
+			"pixelmatch",
+			"resemblejs",
+		]) {
+			expect(banned).toContain(name);
+		}
 	});
 
 	it("errors unused disable directives", () => {

@@ -166,6 +166,23 @@ describe("lint behaviour against fixtures", () => {
 		expect(ids).toContain("f0rbit/require-schema-at-boundary");
 	});
 
+	it("flags jest/@anthropic-ai/sdk/jest-image-snapshot imports via no-restricted-imports", async () => {
+		const results = await create_runner("snake_case").lintFiles(["restricted-imports-fixture.ts"]);
+		const banned = (results[0]?.messages ?? []).filter((message) => message.ruleId === "no-restricted-imports");
+		expect(banned).toHaveLength(3);
+	});
+
+	it("accepts the sanctioned bun:test import alongside the banned ones", async () => {
+		const results = await create_runner("snake_case").lintFiles(["restricted-imports-fixture.ts"]);
+		const banned = (results[0]?.messages ?? []).filter((message) => message.ruleId === "no-restricted-imports");
+		expect(banned.some((message) => message.message.startsWith("'bun:test'"))).toBe(false);
+	});
+
+	it("survives the oxlint de-dupe — no-restricted-imports still fires (oxlint doesn't own it, so de-dupe can't disable it)", async () => {
+		const ids = await rule_ids(create_runner("snake_case"), "restricted-imports-fixture.ts");
+		expect(ids).toContain("no-restricted-imports");
+	});
+
 	it("fires all phase-1 and phase-2 rule additions simultaneously on one combined fixture (org_rules ordering intact)", async () => {
 		const ids = await rule_ids(create_runner("snake_case"), "combined-rules-fixture.ts");
 		expect(ids).toContain("f0rbit/prefer-pipe");
