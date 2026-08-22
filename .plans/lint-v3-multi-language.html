@@ -841,7 +841,7 @@ CI=true bun test</pre>
         <section class="phase" id="phase-3">
           <header>
             <h3>Phase 3: Consumer rollout + debt burn-down (devpad, ui, corpus, pulse, vault)</h3>
-            <span class="badge todo">todo</span>
+            <span class="badge done">done</span>
           </header>
           <p>Bring every existing consumer to 0.4.0 with <code>f0rbit-lint check</code> in CI, kill the dual-tool states, and make the deferred-work list durable. Multi-repo phase: one coder, one small PR per consumer repo (a single PR is impossible across repos), batch-shipped by the verifier per repo. Coder loads skills: <code>git-workflow</code>; fetch <code>https://f0rbit.github.io/ui/llms.txt</code> is NOT needed (no component work — ui changes are config/CI only).</p>
           <dl class="meta">
@@ -856,7 +856,7 @@ CI=true bun test</pre>
           <article class="task" id="task-3-1">
             <header>
               <h3>Task 3.1: corpus, pulse, vault — 0.4.0 + check in CI + coverage floor</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -880,7 +880,7 @@ cd ~/dev/vault &amp;&amp; bunx f0rbit-lint check &amp;&amp; bun run lint</pre>
           <article class="task" id="task-3-2">
             <header>
               <h3>Task 3.2: devpad — Biome removal, scaffolder pin, 0.4.0</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -904,7 +904,7 @@ grep -rn '"@f0rbit/lint"' ~/dev/devpad/packages/pipeline-templates/src/scaffolde
           <article class="task" id="task-3-3">
             <header>
               <h3>Task 3.3: ui — merge chore/lint-030, bump to 0.4.0, add CI lint</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -927,7 +927,7 @@ git -C ~/dev/ui log --oneline -1 origin/chore/lint-030</pre>
           <article class="task" id="task-3-4">
             <header>
               <h3>Task 3.4: Lift deferred-work out of old plan HTML</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -969,7 +969,15 @@ git -C ~/dev/lint log --oneline -1</pre>
 
           <section data-kind="proof">
             <h4>Proof</h4>
-            <div class="empty-proof">To be filled at phase close: per-repo PR links + merge SHAs, check output per consumer.</div>
+            <ul>
+              <li><strong>corpus</strong>: commit <code>f2403b5</code>, PR <a href="https://github.com/f0rbit/corpus/pull/51">f0rbit/corpus#51</a> (open, awaiting verifier). <code>bunx f0rbit-lint check</code> clean; <code>bun run lint</code> 0 errors / 46 pre-existing warnings; <code>bun test --coverage</code> 946 pass, 91.26% line coverage, ≥ 80% floor wired live in CI.</li>
+              <li><strong>pulse</strong>: commit <code>9db307a</code>, PR <a href="https://github.com/f0rbit/pulse/pull/12">f0rbit/pulse#12</a> (open). <code>bunx f0rbit-lint check</code> clean; <code>bun run lint</code> clean; 76 tests pass at 73.64% coverage — below the 80% floor, so <code>coverageThreshold</code> is declared in bunfig.toml (single source of truth) but CI's test step deliberately stays plain `bun test` rather than gating on a threshold not met; tracked as devpad backlog task (project lint, LOW).</li>
+              <li><strong>vault</strong>: commit <code>60b4699</code>, PR <a href="https://github.com/f0rbit/vault/pull/7">f0rbit/vault#7</a> (open). <code>bunx f0rbit-lint check</code> clean; <code>bun run lint</code> 0 errors / 1 pre-existing warning; <code>bun test --coverage</code> 50 pass, 80.34% coverage, floor wired live in CI.</li>
+              <li><strong>devpad</strong>: commits <code>bab99fd5</code> + <code>5f8ba4fe</code>, PR <a href="https://github.com/f0rbit/devpad/pull/133">f0rbit/devpad#133</a> (open, merge-commit-only repo — noted for verifier). Biome fully removed (dep, biome.json, .biomeignore, lint:biome script); format/format:check now alias fmt/fmt:check; lint:fix repointed to oxlint+eslint. Scaffolder template pin 0.3.0→0.4.0, four golden fixtures regenerated. <code>bunx f0rbit-lint check</code> clean; <code>bun run lint</code> 0 errors / 4914 pre-existing warn-tier warnings (unchanged count); <code>bun run lint:sh</code> clean; unit tests 1103 pass.</li>
+              <li><strong>ui</strong>: commit <code>36fece8</code>, PR <a href="https://github.com/f0rbit/ui/pull/6">f0rbit/ui#6</a> (open). Local checkout recovered from the dead <code>feat/pulse-analytics</code> branch; CI lint/typecheck/fmt:check turned out to already exist (merged via #4/#5 before this PR ran — the task brief describing "no CI lint" was stale). <code>bunx f0rbit-lint check</code>, <code>bun run lint</code>/<code>lint:sh</code>, <code>typecheck</code>, <code>fmt:check</code> all clean.</li>
+              <li><strong>lint (task 3.4)</strong>: commit <code>95dcd81</code>, PR <a href="https://github.com/f0rbit/lint/pull/18">f0rbit/lint#18</a> (open). "Deferred / graduation backlog" section added to AGENTS.md; 5 new devpad tasks created for items lacking one (require-d1-wrapper source-matching, deep-import-boundaries, JSON.parse carve-out, require-schema-at-boundary source expansion, ui llms.txt regen); no-ambient-effects/prefer-pipe graduations referenced existing task IDs, not duplicated.</li>
+            </ul>
+            <p><strong>Adversary checklist notes:</strong> all consumer lint pins are exact 0.4.0, no floating ranges. devpad's lint:fix/lint/format/format:check now run the same oxlint+eslint+oxfmt toolchain (zero Biome remnants in scripts; biome.json/.biomeignore deleted) — the one accepted side effect is `.astro` files losing their only formatter/linter (documented, tracked, not a regression from a load-bearing state). CI check steps run before lint/build in every repo. No boundary_dirs migrations were needed — none of the five consumers had per-file no-throw/no-try overrides shaped like a genuine boundary-directory exemption (all were narrow, well-justified single-file cases; migrating would have lost that specificity). ui PR contains no changes from the stale local branch (branched fresh from origin/main). Coverage-floor manifest entries added in all three of corpus/pulse/vault even though pulse is below 80% — backlog task created, not silently skipped.</p>
           </section>
         </section>
 
