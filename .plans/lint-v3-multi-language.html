@@ -510,7 +510,7 @@
         <section class="phase" id="phase-1">
           <header>
             <h3>Phase 1: Gap rules (TS, lint repo)</h3>
-            <span class="badge todo">todo</span>
+            <span class="badge done">done</span>
           </header>
           <p>Close every currently-lintable gap between the prose rules and enforcement. Branch <code>feat/gap-rules</code>; PR merges with NO release tag — v0.4.0 ships at the end of Phase 2. Coder loads skills: <code>git-workflow</code>, <code>testing-strategy</code>.</p>
           <dl class="meta">
@@ -525,7 +525,7 @@
           <article class="task" id="task-1-1">
             <header>
               <h3>Task 1.1: Restricted-import groups</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -548,7 +548,7 @@ bun run verify</pre>
           <article class="task" id="task-1-2">
             <header>
               <h3>Task 1.2: vitest coverage in no-test-mocks</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -571,7 +571,7 @@ CI=true bun test packages/eslint-plugin</pre>
           <article class="task" id="task-1-3">
             <header>
               <h3>Task 1.3: boundary_dirs factory option</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -594,7 +594,7 @@ bun run typecheck</pre>
           <article class="task" id="task-1-4">
             <header>
               <h3>Task 1.4: f0rbit/require-d1-wrapper rule</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -617,7 +617,7 @@ bun run verify</pre>
           <article class="task" id="task-1-5">
             <header>
               <h3>Task 1.5: max-nested-callbacks + naming prose alignment</h3>
-              <span class="badge todo">todo</span>
+              <span class="badge done">done</span>
             </header>
             <dl class="meta">
               <dt>Files</dt>
@@ -661,7 +661,15 @@ CI=true bun test</pre>
 
           <section data-kind="proof">
             <h4>Proof</h4>
-            <div class="empty-proof">To be filled by the coder at phase close: commit SHAs (one per task), verify output excerpt, PR link.</div>
+            <ul>
+              <li>Task 1.1 (restricted-import groups): <code>3f68e91</code></li>
+              <li>Task 1.2 (vitest coverage in no-test-mocks): <code>ab2496c</code></li>
+              <li>Task 1.3 (boundary_dirs factory option): <code>1e38021</code></li>
+              <li>Task 1.4 (f0rbit/require-d1-wrapper rule): <code>8da66cd</code></li>
+              <li>Task 1.5 (max-nested-callbacks + naming prose alignment): <code>7938004</code></li>
+            </ul>
+            <p><code>bun run verify</code>: <code>tsc --noEmit</code> clean; <code>bun test</code> — 197 pass, 0 fail, 152 expect() calls across 12 files; <code>oxlint . &amp;&amp; eslint .</code> clean; <code>oxfmt --check .</code> clean. <code>CI=true bun test</code> — same 197/0 result under the it.only-getter CI gate.</p>
+            <p>PR: <a href="https://github.com/f0rbit/lint/pull/15">f0rbit/lint#15</a> (no release tag — v0.4.0 ships at the end of phase 2).</p>
           </section>
         </section>
 
