@@ -49,7 +49,7 @@ jobs:
         # always resolve the exact-pinned lockstep deps of what is published.
         run: |
           mkdir -p .tarballs
-          for pkg in oxlint-config oxfmt-config eslint-plugin eslint-config lint; do
+          for pkg in oxlint-config oxfmt-config shellcheck-config eslint-plugin eslint-config lint; do
             echo "--- publishing @f0rbit/$pkg"
             # tail -n1: bun pm pack --quiet emits a leading blank line inside workspaces
             tarball=$(cd "packages/$pkg" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/.tarballs" | tail -n1)
