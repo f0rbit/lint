@@ -131,6 +131,9 @@ Lockstep versioning: all five packages share one version number. Pushing a `v*` 
 ```sh
 bun install
 bun run verify   # typecheck + test + lint + fmt:check
+bun run gate     # frozen install + verify with CI=true
 ```
+
+To ship a change: push the branch, run `ci signoff` (runs the gate locally and posts the required status), then `ship <pr#>`.
 
 This repo dogfoods its own configs — the root `eslint.config.ts`, `.oxlintrc.json`, and `.oxfmtrc.json` consume the workspace packages directly.

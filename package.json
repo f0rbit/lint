@@ -12,7 +12,8 @@
 		"lint:fix": "oxlint --fix . && eslint --fix .",
 		"fmt": "oxfmt .",
 		"fmt:check": "oxfmt --check .",
-		"verify": "bun run typecheck && bun test && bun run lint && bun run fmt:check"
+		"verify": "bun run typecheck && bun test && bun run lint && bun run fmt:check",
+		"gate": "bun install --frozen-lockfile && CI=true bun run verify"
 	},
 	"devDependencies": {
 		"@f0rbit/lint": "workspace:*",

@@ -7,17 +7,23 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.13
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bun run verify
 
   publish:
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # npm Trusted Publishers (OIDC) — no NPM_TOKEN secret. Auth is a per-run
     # OIDC token exchange against the trusted publisher configured on
     # npmjs.com for each package (owner f0rbit, repo lint, workflow
@@ -43,6 +49,7 @@ jobs:
         run: |
           npm install -g npm@latest
           npm --version
+      # No dependency cache here: a cache written elsewhere must not feed a published package.
       - run: bun install --frozen-lockfile
       - name: Pack and publish in dependency order
         # Leaves first, umbrella last, so anyone installing mid-release can
